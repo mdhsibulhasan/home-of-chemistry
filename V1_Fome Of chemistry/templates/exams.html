@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>পরীক্ষা ব্যবস্থাপনা - Home of Chemistry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: #f0f2f5; }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .card-hover { transition: all 0.3s; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        
+        .sidebar { position: fixed; left: 0; top: 0; height: 100%; width: 280px; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); z-index: 1000; transition: transform 0.3s ease; overflow-y: auto; }
+        .sidebar-item { display: flex; align-items: center; padding: 12px 20px; margin: 5px 15px; border-radius: 12px; color: rgba(255,255,255,0.8); transition: all 0.3s; text-decoration: none; }
+        .sidebar-item:hover, .sidebar-item.active { background: rgba(255,255,255,0.15); color: white; transform: translateX(5px); }
+        .sidebar-item i { width: 24px; margin-right: 12px; }
+        .sidebar-divider { height: 1px; background: rgba(255,255,255,0.1); margin: 10px 20px; }
+        .sidebar-section-title { padding: 10px 20px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); }
+        
+        .main-content { margin-left: 280px; padding: 20px; min-height: 100vh; }
+        .top-bar { background: white; border-radius: 16px; padding: 15px 25px; margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        
+        .mobile-toggle { display: none; position: fixed; top: 15px; left: 15px; z-index: 1001; background: #1e3c72; color: white; border: none; width: 45px; height: 45px; border-radius: 12px; cursor: pointer; align-items: center; justify-content: center; }
+        .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 999; }
+        
+        @media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .sidebar.open { transform: translateX(0); } .main-content { margin-left: 0; } .mobile-toggle { display: flex; } .sidebar-overlay.active { display: block; } }
+        
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background: white; border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; border-left: 4px solid; }
+        .toast.success { border-left-color: #10b981; } 
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        .modal { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 1000; align-items: center; justify-content: center; }
+        .modal.active { display: flex; }
+        .modal-content { background: white; border-radius: 20px; max-width: 600px; width: 90%; max-height: 90vh; overflow-y: auto; }
+        
+        .profile-dropdown { position: relative; cursor: pointer; }
+        .profile-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            min-width: 200px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+            margin-top: 10px;
+        }
+        .profile-dropdown-menu.show { opacity: 1; visibility: visible; transform: translateY(0); }
+        .profile-dropdown-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: #374151; text-decoration: none; transition: background 0.2s; }
+        .profile-dropdown-item:hover { background: #f3f4f6; }
+        .profile-dropdown-item i { width: 20px; color: #6b7280; }
+        .rounded-full { border-radius: 50%; }
+        .object-cover { object-fit: cover; }
+    </style>
+</head>
+<body>
+    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar - Admin Version (No Analytics) -->
+    <div class="sidebar" id="sidebar">
+        <div class="p-6 border-b border-white/20">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-3">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-10 w-auto rounded-full">
+                <div class="text-white font-bold text-lg">Home of<br>Chemistry</div>
+            </a>
+        </div>
+        <nav class="mt-4">
+            <div class="sidebar-section-title">প্রধান মেনু</div>
+            <a href="{{ url_for('dashboard') }}" class="sidebar-item">
+                <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">ব্যবস্থাপনা</div>
+            <a href="{{ url_for('students_page') }}" class="sidebar-item">
+                <i class="fas fa-users"></i> <span>ছাত্র ব্যবস্থাপনা</span>
+            </a>
+            <a href="{{ url_for('exams_page') }}" class="sidebar-item active">
+                <i class="fas fa-pen-alt"></i> <span>পরীক্ষা ব্যবস্থাপনা</span>
+            </a>
+            <a href="{{ url_for('fees_page') }}" class="sidebar-item">
+                <i class="fas fa-money-bill-wave"></i> <span>ফি ব্যবস্থাপনা</span>
+            </a>
+            <a href="{{ url_for('manage_schedule_page') }}" class="sidebar-item">
+                <i class="fas fa-calendar-alt"></i> <span>ক্লাস রুটিন</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">রিপোর্ট</div>
+            <a href="{{ url_for('leaderboard_page') }}" class="sidebar-item">
+                <i class="fas fa-trophy"></i> <span>লিডারবোর্ড</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+            <div class="sidebar-section-title">যোগাযোগ</div>
+            <a href="{{ url_for('messages_page') }}" class="sidebar-item">
+                <i class="fas fa-envelope"></i> <span>বার্তা</span>
+            </a>
+            
+            <div class="sidebar-divider"></div>
+            <a href="#" onclick="logout()" class="sidebar-item">
+                <i class="fas fa-sign-out-alt"></i> <span>লগআউট</span>
+            </a>
+        </nav>
+    </div>
+
+    <div class="main-content">
+        <div class="top-bar">
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">পরীক্ষা ব্যবস্থাপনা</h1>
+                <p class="text-gray-500 text-sm">পরীক্ষা তৈরি, সম্পাদনা ও ব্যবস্থাপনা</p>
+            </div>
+            <div class="profile-dropdown">
+                <div class="w-10 h-10 gradient-bg rounded-full flex items-center justify-center text-white font-bold shadow-sm cursor-pointer overflow-hidden" onclick="toggleProfileDropdown()" id="profileAvatar">A</div>
+                <div id="profileDropdownMenu" class="profile-dropdown-menu">
+                    <a href="{{ url_for('profile_page') }}" class="profile-dropdown-item"><i class="fas fa-user"></i> <span>প্রোফাইল</span></a>
+                    <div class="border-t my-1"></div>
+                    <a href="#" onclick="logout()" class="profile-dropdown-item"><i class="fas fa-sign-out-alt"></i> <span>লগআউট</span></a>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <button onclick="showCreateModal()" class="btn-primary text-white px-5 py-2.5 rounded-xl"><i class="fas fa-plus mr-2"></i>নতুন পরীক্ষা তৈরি</button>
+        </div>
+
+        <div id="examsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="text-center py-12 col-span-full"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i><p class="mt-2">লোড হচ্ছে...</p></div>
+        </div>
+    </div>
+
+    <!-- Create/Edit Exam Modal -->
+    <div id="examModal" class="modal">
+        <div class="modal-content p-6">
+            <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold" id="examModalTitle">নতুন পরীক্ষা তৈরি</h3><button onclick="closeExamModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+            <form id="examForm">
+                <input type="hidden" id="examId">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div><input type="text" id="title" placeholder="শিরোনাম *" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><select id="class_name" class="w-full border rounded-xl px-4 py-2.5"><option value="">সব শ্রেণি</option><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select></div>
+                    <div><input type="number" id="time_limit" placeholder="সময় (মিনিট)" value="60" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><input type="number" id="total_marks" placeholder="মোট নম্বর" value="100" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><input type="number" id="passing_marks" placeholder="পাসিং নম্বর (%)" value="40" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><input type="number" id="max_attempts" placeholder="সর্বোচ্চ চেষ্টা" value="1" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><input type="datetime-local" id="start_date" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                    <div><input type="datetime-local" id="end_date" required class="w-full border rounded-xl px-4 py-2.5"></div>
+                </div>
+                <div class="mt-4"><textarea id="description" rows="3" placeholder="বিবরণ" class="w-full border rounded-xl px-4 py-2.5"></textarea></div>
+                <div class="flex justify-end gap-3 mt-6"><button type="button" onclick="closeExamModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl">সংরক্ষণ</button></div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Questions Modal -->
+    <div id="questionsModal" class="modal">
+        <div class="modal-content p-6" style="max-width: 800px;">
+            <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">প্রশ্ন ব্যবস্থাপনা</h3><button onclick="closeQuestionsModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+            <button onclick="showAddQuestion()" class="bg-green-600 text-white px-4 py-2 rounded-xl text-sm mb-4"><i class="fas fa-plus"></i> নতুন প্রশ্ন</button>
+            <div id="questionsList" class="space-y-3 max-h-96 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Question Modal -->
+    <div id="questionModal" class="modal">
+        <div class="modal-content p-6">
+            <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold" id="questionModalTitle">নতুন প্রশ্ন যোগ</h3><button onclick="closeQuestionModal()" class="text-gray-400"><i class="fas fa-times"></i></button></div>
+            <form id="questionForm">
+                <input type="hidden" id="questionId">
+                <textarea id="q_text" rows="2" placeholder="প্রশ্ন লিখুন" required class="w-full border rounded-xl px-4 py-2.5 mb-3"></textarea>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                    <input type="text" id="opt_a" placeholder="অপশন A" required class="border rounded-xl px-4 py-2.5">
+                    <input type="text" id="opt_b" placeholder="অপশন B" required class="border rounded-xl px-4 py-2.5">
+                    <input type="text" id="opt_c" placeholder="অপশন C" required class="border rounded-xl px-4 py-2.5">
+                    <input type="text" id="opt_d" placeholder="অপশন D" required class="border rounded-xl px-4 py-2.5">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <select id="correct" required class="border rounded-xl px-4 py-2.5"><option value="A">A</option><option value="B">B</option><option value="C">C</option><option value="D">D</option></select>
+                    <input type="number" id="q_marks" value="1" placeholder="নম্বর" required class="border rounded-xl px-4 py-2.5">
+                </div>
+                <div class="flex justify-end gap-3 mt-6"><button type="button" onclick="closeQuestionModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="bg-green-600 text-white px-5 py-2 rounded-xl">সংরক্ষণ</button></div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        let examsData = [];
+        let currentExamId = null;
+        let currentQuestions = [];
+
+        function toggleProfileDropdown() { const menu = document.getElementById('profileDropdownMenu'); if (menu) menu.classList.toggle('show'); }
+        document.addEventListener('click', function(e) { const dropdown = document.querySelector('.profile-dropdown'); const menu = document.getElementById('profileDropdownMenu'); if (dropdown && menu && !dropdown.contains(e.target)) menu.classList.remove('show'); });
+
+        document.getElementById('mobileToggle')?.addEventListener('click', () => {
+            document.getElementById('sidebar')?.classList.toggle('open');
+            document.getElementById('sidebarOverlay')?.classList.toggle('active');
+        });
+        document.getElementById('sidebarOverlay')?.addEventListener('click', () => {
+            document.getElementById('sidebar')?.classList.remove('open');
+            document.getElementById('sidebarOverlay')?.classList.remove('active');
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function showLoading(message = 'লোড হচ্ছে...') {
+            let overlay = document.getElementById('loadingOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'loadingOverlay';
+                overlay.className = 'loading-overlay';
+                overlay.innerHTML = '<div class="text-center"><div class="loading-spinner mx-auto"></div><p class="text-white mt-3" id="loadingMessage"></p></div>';
+                document.body.appendChild(overlay);
+            }
+            document.getElementById('loadingMessage').textContent = message;
+            overlay.style.display = 'flex';
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        async function logout() { await fetch('/api/logout', { method: 'POST' }); window.location.href = '/'; }
+
+        async function loadExams() {
+            try {
+                const response = await fetch('/api/exams');
+                examsData = await response.json();
+                renderExams();
+            } catch(e) { showToast('পরীক্ষা লোড করতে সমস্যা', 'error'); }
+        }
+
+        function formatDate(date) { return new Date(date).toLocaleDateString('bn-BD', { month: 'short', day: 'numeric', year: 'numeric' }); }
+
+        function renderExams() {
+            const grid = document.getElementById('examsGrid');
+            if (!examsData.length) { grid.innerHTML = '<div class="col-span-full text-center py-12 text-gray-500">কোনো পরীক্ষা নেই</div>'; return; }
+            
+            grid.innerHTML = examsData.map(exam => `
+                <div class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+                    <div class="flex justify-between items-start mb-3"><h4 class="text-lg font-semibold">${escapeHtml(exam.title)}</h4><span class="px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-700">${exam.question_count || 0} প্রশ্ন</span></div>
+                    <p class="text-gray-600 text-sm mb-4">${exam.description || 'বিবরণ নেই'}</p>
+                    <div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-500">সময়:</span><span>${exam.time_limit_minutes} মিনিট</span></div><div class="flex justify-between"><span class="text-gray-500">মোট নম্বর:</span><span>${exam.total_marks}</span></div><div class="flex justify-between"><span class="text-gray-500">পাসিং:</span><span>${exam.passing_marks}%</span></div><div class="flex justify-between"><span class="text-gray-500">তারিখ:</span><span>${formatDate(exam.start_date)}</span></div></div>
+                    <div class="mt-5 pt-4 border-t flex gap-2">
+                        <button onclick="editExam('${exam.exam_id}')" class="flex-1 bg-yellow-600 text-white py-2 rounded-xl text-sm"><i class="fas fa-edit mr-1"></i>সম্পাদনা</button>
+                        <button onclick="manageQuestions('${exam.exam_id}')" class="flex-1 bg-green-600 text-white py-2 rounded-xl text-sm"><i class="fas fa-question-circle mr-1"></i>প্রশ্ন</button>
+                        <button onclick="downloadResults('${exam.exam_id}')" class="flex-1 bg-purple-600 text-white py-2 rounded-xl text-sm"><i class="fas fa-download mr-1"></i>ফলাফল</button>
+                        <button onclick="deleteExam('${exam.exam_id}')" class="flex-1 bg-red-600 text-white py-2 rounded-xl text-sm"><i class="fas fa-trash mr-1"></i>মুছুন</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function showCreateModal() {
+            const now = new Date();
+            document.getElementById('examModalTitle').textContent = 'নতুন পরীক্ষা তৈরি';
+            document.getElementById('examId').value = '';
+            document.getElementById('examForm').reset();
+            document.getElementById('start_date').value = new Date(now.getTime() + 7*24*60*60*1000).toISOString().slice(0,16);
+            document.getElementById('end_date').value = new Date(now.getTime() + 37*24*60*60*1000).toISOString().slice(0,16);
+            document.getElementById('examModal').classList.add('active');
+        }
+
+        function closeExamModal() { document.getElementById('examModal').classList.remove('active'); }
+
+        async function editExam(examId) {
+            const exam = examsData.find(e => e.exam_id === examId);
+            if (!exam) return;
+            document.getElementById('examModalTitle').textContent = 'পরীক্ষা সম্পাদনা';
+            document.getElementById('examId').value = exam.exam_id;
+            document.getElementById('title').value = exam.title;
+            document.getElementById('description').value = exam.description || '';
+            document.getElementById('class_name').value = exam.class_name || '';
+            document.getElementById('time_limit').value = exam.time_limit_minutes;
+            document.getElementById('total_marks').value = exam.total_marks;
+            document.getElementById('passing_marks').value = exam.passing_marks;
+            document.getElementById('max_attempts').value = exam.max_attempts;
+            document.getElementById('start_date').value = exam.start_date.slice(0,16);
+            document.getElementById('end_date').value = exam.end_date.slice(0,16);
+            document.getElementById('examModal').classList.add('active');
+        }
+
+        document.getElementById('examForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const examId = document.getElementById('examId').value;
+            const data = {
+                title: document.getElementById('title').value,
+                description: document.getElementById('description').value,
+                class_name: document.getElementById('class_name').value || null,
+                time_limit: parseInt(document.getElementById('time_limit').value),
+                total_marks: parseInt(document.getElementById('total_marks').value),
+                passing_marks: parseInt(document.getElementById('passing_marks').value),
+                max_attempts: parseInt(document.getElementById('max_attempts').value),
+                start_date: document.getElementById('start_date').value,
+                end_date: document.getElementById('end_date').value
+            };
+            const url = examId ? `/api/exams/${examId}` : '/api/exams';
+            const method = examId ? 'PUT' : 'POST';
+            const response = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            const result = await response.json();
+            if (result.success) { showToast(examId ? 'আপডেট হয়েছে' : 'তৈরি হয়েছে', 'success'); closeExamModal(); loadExams(); }
+            else showToast('ত্রুটি', 'error');
+        });
+
+        async function manageQuestions(examId) {
+            currentExamId = examId;
+            const response = await fetch(`/api/exams/${examId}/questions`);
+            currentQuestions = await response.json();
+            renderQuestionsList();
+            document.getElementById('questionsModal').classList.add('active');
+        }
+
+        function renderQuestionsList() {
+            const container = document.getElementById('questionsList');
+            if (!currentQuestions.length) { container.innerHTML = '<p class="text-center py-8 text-gray-500">কোনো প্রশ্ন নেই। নতুন প্রশ্ন যোগ করুন।</p>'; return; }
+            container.innerHTML = currentQuestions.map((q, i) => `
+                <div class="border rounded-xl p-4 hover:shadow-md transition">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1"><p class="font-medium">প্রশ্ন ${i+1}: ${escapeHtml(q.question_text)}</p>
+                        <div class="grid grid-cols-2 gap-2 text-sm mt-2"><span>A: ${escapeHtml(q.option_a)}</span><span>B: ${escapeHtml(q.option_b)}</span><span>C: ${escapeHtml(q.option_c)}</span><span>D: ${escapeHtml(q.option_d)}</span></div>
+                        <p class="text-sm mt-2">সঠিক: ${q.correct_answer} | নম্বর: ${q.marks}</p></div>
+                        <div class="flex gap-2"><button onclick="editQuestion(${q.question_id})" class="text-yellow-600"><i class="fas fa-edit"></i></button><button onclick="deleteQuestion(${q.question_id})" class="text-red-500"><i class="fas fa-trash"></i></button></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function closeQuestionsModal() { document.getElementById('questionsModal').classList.remove('active'); }
+        
+        function showAddQuestion() {
+            document.getElementById('questionModalTitle').textContent = 'নতুন প্রশ্ন যোগ';
+            document.getElementById('questionId').value = '';
+            document.getElementById('questionForm').reset();
+            closeQuestionsModal();
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        async function editQuestion(questionId) {
+            const q = currentQuestions.find(q => q.question_id === questionId);
+            if (!q) return;
+            document.getElementById('questionModalTitle').textContent = 'প্রশ্ন সম্পাদনা';
+            document.getElementById('questionId').value = q.question_id;
+            document.getElementById('q_text').value = q.question_text;
+            document.getElementById('opt_a').value = q.option_a;
+            document.getElementById('opt_b').value = q.option_b;
+            document.getElementById('opt_c').value = q.option_c;
+            document.getElementById('opt_d').value = q.option_d;
+            document.getElementById('correct').value = q.correct_answer;
+            document.getElementById('q_marks').value = q.marks;
+            closeQuestionsModal();
+            document.getElementById('questionModal').classList.add('active');
+        }
+
+        function closeQuestionModal() { document.getElementById('questionModal').classList.remove('active'); manageQuestions(currentExamId); }
+
+        document.getElementById('questionForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const questionId = document.getElementById('questionId').value;
+            const data = {
+                question_text: document.getElementById('q_text').value,
+                option_a: document.getElementById('opt_a').value,
+                option_b: document.getElementById('opt_b').value,
+                option_c: document.getElementById('opt_c').value,
+                option_d: document.getElementById('opt_d').value,
+                correct_answer: document.getElementById('correct').value,
+                marks: parseInt(document.getElementById('q_marks').value)
+            };
+            const url = questionId ? `/api/exams/questions/${questionId}` : `/api/exams/${currentExamId}/questions`;
+            const method = questionId ? 'PUT' : 'POST';
+            await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+            showToast(questionId ? 'প্রশ্ন আপডেট হয়েছে' : 'প্রশ্ন যোগ হয়েছে', 'success');
+            closeQuestionModal();
+        });
+
+        async function deleteQuestion(questionId) {
+            if (!confirm('প্রশ্ন মুছবেন?')) return;
+            await fetch(`/api/exams/questions/${questionId}`, { method: 'DELETE' });
+            manageQuestions(currentExamId);
+            showToast('প্রশ্ন মুছে ফেলা হয়েছে', 'success');
+        }
+
+        async function downloadResults(examId) { window.open(`/api/results/download/${examId}`, '_blank'); }
+
+        async function deleteExam(examId) {
+            if (!confirm('পরীক্ষা মুছবেন? সব প্রশ্ন ও ফলাফল মুছে যাবে।')) return;
+            await fetch(`/api/exams/${examId}`, { method: 'DELETE' });
+            loadExams();
+            showToast('পরীক্ষা মুছে ফেলা হয়েছে', 'success');
+        }
+
+        function escapeHtml(text) { if (!text) return ''; const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+        
+        async function loadProfileImage() {
+            try {
+                const response = await fetch('/api/profile');
+                const data = await response.json();
+                if (data.profile_image) {
+                    const avatar = document.getElementById('profileAvatar');
+                    if (avatar) avatar.innerHTML = `<img src="${data.profile_image}" class="w-full h-full object-cover rounded-full">`;
+                }
+            } catch(e) {}
+        }
+
+        loadProfileImage();
+        loadExams();
+    </script>
+</body>
+</html>

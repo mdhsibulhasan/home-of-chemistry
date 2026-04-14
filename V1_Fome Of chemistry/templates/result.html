@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ফলাফল - Home of Chemistry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%); }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .navbar a { transition: all 0.3s; }
+        .navbar a:hover { color: #1e3c72; }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background: white; border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; border-left: 4px solid; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 group">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-10 w-auto rounded-full transition-transform group-hover:scale-105">
+                    <span class="text-xl font-bold text-gray-800">Home of Chemistry</span>
+                </a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="{{ url_for('index') }}" class="text-gray-600 hover:text-blue-600 font-medium">হোম</a>
+                    <a href="{{ url_for('schedule') }}" class="text-gray-600 hover:text-blue-600 font-medium">রুটিন</a>
+                    <a href="{{ url_for('result') }}" class="text-blue-600 font-semibold border-b-2 border-blue-600 pb-1">ফলাফল</a>
+                    <a href="{{ url_for('contact') }}" class="text-gray-600 hover:text-blue-600 font-medium">যোগাযোগ</a>
+                    {% if session.get('student_id') or session.get('admin_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">ড্যাশবোর্ড</a>
+                    {% else %}
+                    <a href="{{ url_for('login_page') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">লগইন</a>
+                    {% endif %}
+                </div>
+                <button id="mobileMenuBtn" class="md:hidden text-gray-600"><i class="fas fa-bars text-2xl"></i></button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-t shadow-lg">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('index') }}" class="block py-2 text-gray-600 hover:text-blue-600">হোম</a>
+                <a href="{{ url_for('schedule') }}" class="block py-2 text-gray-600 hover:text-blue-600">রুটিন</a>
+                <a href="{{ url_for('result') }}" class="block py-2 text-blue-600 font-semibold">ফলাফল</a>
+                <a href="{{ url_for('contact') }}" class="block py-2 text-gray-600 hover:text-blue-600">যোগাযোগ</a>
+                {% if session.get('student_id') or session.get('admin_id') %}
+                <a href="{{ url_for('dashboard') }}" class="block py-2 btn-primary text-white text-center rounded-xl">ড্যাশবোর্ড</a>
+                {% else %}
+                <a href="{{ url_for('login_page') }}" class="block py-2 btn-primary text-white text-center rounded-xl">লগইন</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-4xl mx-auto px-4 py-12">
+        <div class="gradient-bg rounded-2xl p-8 text-white text-center mb-8">
+            <i class="fas fa-graduation-cap text-5xl mb-4"></i>
+            <h2 class="text-2xl font-bold mb-2">এসএসসি পরীক্ষার ফলাফল</h2>
+            <p>বাংলাদেশের সকল শিক্ষা বোর্ডের এসএসসি পরীক্ষার ফলাফল দেখুন</p>
+        </div>
+
+        <div class="text-center mb-8">
+            <a href="https://eboardresults.com/v2/home?lang=en" target="_blank" class="btn-primary text-white px-8 py-4 rounded-xl inline-flex items-center gap-3 text-lg">
+                <i class="fas fa-external-link-alt"></i> ফলাফল দেখুন
+            </a>
+            <p class="text-gray-500 text-sm mt-3">* নিরাপদ সরকারি ওয়েবসাইটে রিডাইরেক্ট হবে</p>
+        </div>
+
+        <div class="bg-gray-50 rounded-2xl p-6 border-l-4 border-blue-500 mb-8">
+            <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fas fa-info-circle text-blue-500 mr-2"></i>ফলাফল দেখার নিয়ম</h3>
+            <div class="space-y-3">
+                <div class="flex items-start gap-3"><div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold">১</div><div><strong>পরীক্ষার ধরন নির্বাচন করুন:</strong> SSC/Dakhil/Equivalent</div></div>
+                <div class="flex items-start gap-3"><div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold">২</div><div><strong>সাল নির্বাচন করুন:</strong> আপনার পরীক্ষার বছর</div></div>
+                <div class="flex items-start gap-3"><div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold">৩</div><div><strong>বোর্ড নির্বাচন করুন:</strong> আপনার শিক্ষা বোর্ড</div></div>
+                <div class="flex items-start gap-3"><div class="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center text-white text-sm font-bold">৪</div><div><strong>রোল নম্বর ও রেজিস্ট্রেশন নম্বর দিন:</strong> সঠিক তথ্য প্রদান করুন</div></div>
+            </div>
+        </div>
+
+        <div class="bg-yellow-50 rounded-2xl p-5 border border-yellow-200">
+            <div class="flex gap-3"><i class="fas fa-exclamation-triangle text-yellow-600 text-xl"></i><div><strong class="text-yellow-800">বিশেষ দ্রষ্টব্য:</strong><p class="text-yellow-700 text-sm mt-1">এটি একটি সরকারি ওয়েবসাইটের লিংক। আপনার ব্যক্তিগত তথ্য সুরক্ষিত রাখুন এবং শুধুমাত্র প্রয়োজনীয় তথ্য প্রদান করুন।</p></div></div>
+        </div>
+    </div>
+
+    <footer class="gradient-bg text-white py-12 mt-12"><div class="max-w-7xl mx-auto px-4 text-center"><p>&copy; 2025 Home of Chemistry. সকল অধিকার সংরক্ষিত</p></div></footer>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // ==================== SECURITY FEATURES ====================
+        document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'J') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 'u') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 's') { e.preventDefault(); return false; }
+        });
+        (function() {
+            var devtools = { open: false };
+            var threshold = 160;
+            function checkDevTools() {
+                var widthDiff = window.outerWidth - window.innerWidth;
+                var heightDiff = window.outerHeight - window.innerHeight;
+                if (widthDiff > threshold || heightDiff > threshold) {
+                    if (!devtools.open) {
+                        devtools.open = true;
+                        document.body.innerHTML = '<div style="text-align: center; padding: 50px;"><h1>🚫 অনুপ্রবেশ সনাক্ত করা হয়েছে!</h1><p>ডেভেলপার টুলস ব্যবহার করা নিষিদ্ধ।</p></div>';
+                        setTimeout(function() { window.location.href = '/'; }, 2000);
+                    }
+                } else { devtools.open = false; }
+            }
+            setInterval(checkDevTools, 1000);
+        })();
+
+        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() { 
+            document.getElementById('mobileMenu')?.classList.toggle('hidden'); 
+        });
+        
+        function showToast(message, type) {
+            type = type || 'success';
+            var container = document.getElementById('toastContainer');
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            var iconClass = (type === 'success') ? 'fa-check-circle' : 'fa-exclamation-circle';
+            toast.innerHTML = '<i class="fas ' + iconClass + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function() { if(toast.parentNode) toast.remove(); }, 3000);
+        }
+        
+        window.showToast = showToast;
+    </script>
+</body>
+</html>

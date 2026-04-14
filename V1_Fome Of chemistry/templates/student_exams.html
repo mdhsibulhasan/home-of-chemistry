@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}পরীক্ষা - Home of Chemistry{% endblock %}
+{% block page_title %}আমার পরীক্ষা সমূহ{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Available Exams Section -->
+    <div>
+        <div class="flex items-center mb-4">
+            <div class="w-1 h-6 bg-green-500 rounded-full mr-3"></div>
+            <h2 class="text-xl font-bold text-gray-800">📝 উপলব্ধ পরীক্ষা</h2>
+        </div>
+        <div id="availableExamsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="text-center py-12 col-span-full"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i><p class="mt-2">লোড হচ্ছে...</p></div>
+        </div>
+    </div>
+    
+    <!-- Completed Exams Section -->
+    <div class="mt-8">
+        <div class="flex items-center mb-4">
+            <div class="w-1 h-6 bg-gray-400 rounded-full mr-3"></div>
+            <h2 class="text-xl font-bold text-gray-800">✅ সম্পন্ন পরীক্ষা</h2>
+        </div>
+        <div id="completedExamsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="text-center py-12 col-span-full"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i><p class="mt-2">লোড হচ্ছে...</p></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let examsData = [];
+    
+    async function loadExams() {
+        try {
+            const response = await fetch('/api/exams');
+            examsData = await response.json();
+            separateExams();
+        } catch(e) { showToast('পরীক্ষা লোড করতে সমস্যা', 'error'); }
+    }
+    
+    function formatDate(date) { return new Date(date).toLocaleDateString('bn-BD', { month: 'short', day: 'numeric', year: 'numeric' }); }
+    
+    function separateExams() {
+        const now = new Date();
+        const availableExams = [];
+        const completedExams = [];
+        
+        for (const exam of examsData) {
+            const endDate = new Date(exam.end_date);
+            if (endDate < now || exam.attempts_made >= exam.max_attempts) {
+                completedExams.push(exam);
+            } else {
+                availableExams.push(exam);
+            }
+        }
+        
+        renderAvailableExams(availableExams);
+        renderCompletedExams(completedExams);
+    }
+    
+    function renderAvailableExams(exams) {
+        const grid = document.getElementById('availableExamsGrid');
+        if (!exams.length) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">কোনো পরীক্ষা উপলব্ধ নেই</div>'; return; }
+        
+        grid.innerHTML = exams.map(exam => {
+            const now = new Date();
+            const startDate = new Date(exam.start_date);
+            let status = '', statusBg = '';
+            if (now < startDate) { status = 'আসন্ন'; statusBg = 'bg-yellow-100 text-yellow-700'; }
+            else { status = 'চলমান'; statusBg = 'bg-green-100 text-green-700'; }
+            
+            return `
+                <div class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+                    <div class="flex justify-between items-start mb-3"><h4 class="text-lg font-semibold">${escapeHtml(exam.title)}</h4><span class="px-3 py-1 rounded-full text-xs ${statusBg}">${status}</span></div>
+                    <p class="text-gray-600 text-sm mb-4">${exam.description || 'বিবরণ নেই'}</p>
+                    <div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-500">সময়:</span><span>${exam.time_limit_minutes} মিনিট</span></div><div class="flex justify-between"><span class="text-gray-500">প্রশ্ন:</span><span>${exam.question_count || 0}</span></div><div class="flex justify-between"><span class="text-gray-500">মোট নম্বর:</span><span>${exam.total_marks}</span></div><div class="flex justify-between"><span class="text-gray-500">পাসিং:</span><span>${exam.passing_marks}%</span></div><div class="flex justify-between"><span class="text-gray-500">তারিখ:</span><span>${formatDate(exam.start_date)}</span></div></div>
+                    <div class="mt-5 pt-4 border-t"><button onclick="startExam('${exam.exam_id}')" class="w-full btn-primary text-white py-2.5 rounded-xl">পরীক্ষা দিবেন</button></div>
+                </div>
+            `;
+        }).join('');
+    }
+    
+    function renderCompletedExams(exams) {
+        const grid = document.getElementById('completedExamsGrid');
+        if (!exams.length) { grid.innerHTML = '<div class="col-span-full text-center py-8 text-gray-500">কোনো সম্পন্ন পরীক্ষা নেই</div>'; return; }
+        
+        grid.innerHTML = exams.map(exam => `
+            <div class="bg-white rounded-2xl shadow-sm p-6 card-hover">
+                <div class="flex justify-between items-start mb-3"><h4 class="text-lg font-semibold">${escapeHtml(exam.title)}</h4><span class="px-3 py-1 rounded-full text-xs bg-gray-100 text-gray-700">সম্পন্ন</span></div>
+                <p class="text-gray-600 text-sm mb-4">${exam.description || 'বিবরণ নেই'}</p>
+                <div class="space-y-2 text-sm"><div class="flex justify-between"><span class="text-gray-500">মোট নম্বর:</span><span>${exam.total_marks}</span></div><div class="flex justify-between"><span class="text-gray-500">আপনার চেষ্টা:</span><span>${exam.attempts_made || 0}/${exam.max_attempts}</span></div></div>
+                <div class="mt-5 pt-4 border-t"><button onclick="viewResults('${exam.exam_id}')" class="w-full bg-purple-600 text-white py-2.5 rounded-xl hover:bg-purple-700"><i class="fas fa-eye mr-2"></i>ফলাফল ও উত্তরমালা দেখুন</button></div>
+            </div>
+        `).join('');
+    }
+    
+    async function startExam(examId) {
+        const response = await fetch(`/api/exams/${examId}/start`, { method: 'POST' });
+        const data = await response.json();
+        if (data.success) window.location.href = `/exam/${examId}`;
+        else showToast(data.message, 'error');
+    }
+    
+    async function viewResults(examId) {
+        window.location.href = `/exam/${examId}/results`;
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    loadExams();
+</script>
+{% endblock %}

@@ -1,0 +1,548 @@
+{% extends "base.html" %}
+{% block title %}ছাত্র ব্যবস্থাপনা - Home of Chemistry{% endblock %}
+{% block page_title %}ছাত্র ব্যবস্থাপনা{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-gray-500 text-sm">মোট ছাত্র</p><p class="text-2xl font-bold text-blue-600" id="totalStudents">0</p></div>
+        <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-gray-500 text-sm">সক্রিয় ছাত্র</p><p class="text-2xl font-bold text-green-600" id="activeStudents">0</p></div>
+        <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-gray-500 text-sm">মোট পরীক্ষা</p><p class="text-2xl font-bold text-purple-600" id="totalExams">0</p></div>
+        <div class="bg-white rounded-xl p-4 shadow-sm"><p class="text-gray-500 text-sm">গড় স্কোর</p><p class="text-2xl font-bold text-orange-600" id="avgScore">0%</p></div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm p-4 mb-6">
+        <div class="flex flex-wrap gap-3 items-center">
+            <select id="classFilter" class="border rounded-xl px-4 py-2"><option value="all">সব শ্রেণি</option><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select>
+            <button onclick="filterStudents()" class="bg-blue-600 text-white px-4 py-2 rounded-xl"><i class="fas fa-filter mr-2"></i>ফিল্টার</button>
+            <button onclick="showAddModal()" class="btn-primary text-white px-5 py-2 rounded-xl"><i class="fas fa-plus mr-2"></i>নতুন ছাত্র যোগ</button>
+            <button onclick="showImportModal()" class="bg-purple-600 text-white px-5 py-2 rounded-xl"><i class="fas fa-upload mr-2"></i>CSV ইম্পোর্ট</button>
+            <button onclick="exportStudents()" class="bg-green-600 text-white px-5 py-2 rounded-xl"><i class="fas fa-download mr-2"></i>CSV এক্সপোর্ট</button>
+            <div class="flex-1 flex gap-2"><input type="text" id="searchInput" placeholder="আইডি, নাম বা ইমেইল..." class="flex-1 border rounded-xl px-4 py-2"><button onclick="searchStudents()" class="bg-gray-600 text-white px-5 py-2 rounded-xl"><i class="fas fa-search mr-2"></i>খুঁজুন</button></div>
+        </div>
+    </div>
+
+    <div class="bg-white rounded-2xl shadow-sm overflow-hidden"><div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-left">আইডি</th><th class="px-6 py-3 text-left">নাম</th><th class="px-6 py-3 text-left">শ্রেণি</th><th class="px-6 py-3 text-left">ইমেইল</th><th class="px-6 py-3 text-left">মোবাইল</th><th class="px-6 py-3 text-left">এক্সপি</th><th class="px-6 py-3 text-left">অ্যাকশন</th></tr></thead><tbody id="studentsTable" class="divide-y"></tbody></table></div></div>
+</div>
+
+<!-- Add Student Modal -->
+<div id="addModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6">
+        <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">নতুন ছাত্র যোগ</h3><button onclick="closeAddModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+        <form id="addStudentForm">
+            <div class="mb-4"><input type="text" id="name" placeholder="পূর্ণ নাম *" required class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><select id="class" required class="w-full border rounded-xl px-4 py-2.5"><option value="">শ্রেণি *</option><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select></div>
+            <div class="mb-4"><input type="email" id="email" placeholder="ইমেইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="tel" id="contact" placeholder="মোবাইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="text" id="address" placeholder="ঠিকানা" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="text" id="guardian_name" placeholder="অভিভাবকের নাম" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="tel" id="guardian_phone" placeholder="অভিভাবকের মোবাইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="flex justify-end gap-3"><button type="button" onclick="closeAddModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl">যোগ করুন</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Import CSV Modal -->
+<div id="importModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">CSV ইম্পোর্ট</h3><button onclick="closeImportModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+        <form id="importForm" enctype="multipart/form-data">
+            <div class="mb-4"><input type="file" id="csvFile" accept=".csv" required class="w-full border rounded-xl px-4 py-2.5"></div>
+            <p class="text-sm text-gray-500 mb-4">CSV ফরম্যাট: Name, Class, Email, Contact, Address, Guardian Name, Guardian Phone</p>
+            <div class="flex justify-end gap-3"><button type="button" onclick="closeImportModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-xl">ইম্পোর্ট</button></div>
+        </form>
+        <div id="importResult" class="mt-4"></div>
+    </div>
+</div>
+
+<!-- Edit Student Modal -->
+<div id="editModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[90vh] overflow-y-auto p-6">
+        <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">ছাত্র তথ্য সম্পাদনা</h3><button onclick="closeEditModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+        <form id="editStudentForm">
+            <input type="hidden" id="editId">
+            <div class="mb-4"><input type="text" id="editName" placeholder="পূর্ণ নাম *" required class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><select id="editClass" required class="w-full border rounded-xl px-4 py-2.5"><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select></div>
+            <div class="mb-4"><input type="email" id="editEmail" placeholder="ইমেইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="tel" id="editContact" placeholder="মোবাইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="text" id="editAddress" placeholder="ঠিকানা" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="text" id="editGuardianName" placeholder="অভিভাবকের নাম" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><input type="tel" id="editGuardianPhone" placeholder="অভিভাবকের মোবাইল" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-1">এক্সপি পয়েন্ট</label><input type="number" id="editXp" class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="flex justify-end gap-3"><button type="button" onclick="closeEditModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl">আপডেট</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Reset Password Modal -->
+<div id="resetPasswordModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">পাসওয়ার্ড রিসেট</h3><button onclick="closeResetPasswordModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+        <form id="resetPasswordForm">
+            <input type="hidden" id="resetStudentId">
+            <div class="mb-4"><label class="block text-sm font-medium mb-2">নতুন পাসওয়ার্ড</label><input type="text" id="newPassword" placeholder="নতুন পাসওয়ার্ড" required class="w-full border rounded-xl px-4 py-2.5"></div>
+            <div class="flex justify-end gap-3"><button type="button" onclick="closeResetPasswordModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl">রিসেট করুন</button></div>
+        </form>
+    </div>
+</div>
+
+<!-- Manage Fees Modal -->
+<div id="feesModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-y-auto">
+        <div class="sticky top-0 bg-white p-6 border-b"><div class="flex justify-between items-center"><h3 class="text-xl font-semibold">ফি বিবরণ - <span id="feesStudentName"></span> (<span id="feesStudentId"></span>)</h3><button onclick="closeFeesModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div></div>
+        <div class="p-6"><div id="feesContent"></div></div>
+    </div>
+</div>
+
+<!-- Pay Fee Modal -->
+<div id="payFeeModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4"><h3 class="text-xl font-semibold">মাসিক ফি প্রদান</h3><button onclick="closePayFeeModal()" class="text-gray-400"><i class="fas fa-times text-xl"></i></button></div>
+        <form id="payFeeForm">
+            <input type="hidden" id="payStudentId"><input type="hidden" id="payMonth"><input type="hidden" id="payYear">
+            <div class="mb-4"><label class="block text-sm font-medium mb-2">ছাত্রের নাম</label><input type="text" id="payStudentName" readonly class="w-full border rounded-xl px-4 py-2.5 bg-gray-50"></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-2">মাস</label><input type="text" id="payMonthName" readonly class="w-full border rounded-xl px-4 py-2.5 bg-gray-50"></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-2">পরিমাণ (৳)</label><input type="number" id="payAmount" class="w-full border rounded-xl px-4 py-2.5" step="100"><p class="text-xs text-gray-500 mt-1">ফি মওকুফ করতে ০ লিখুন</p></div>
+            <div class="mb-4"><label class="block text-sm font-medium mb-2">মন্তব্য</label><input type="text" id="payRemarks" class="w-full border rounded-xl px-4 py-2.5" placeholder="মাসিক ফি"></div>
+            <div class="flex justify-end gap-3"><button type="button" onclick="closePayFeeModal()" class="px-4 py-2 border rounded-xl">বাতিল</button><button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-xl">প্রদান করুন</button></div>
+        </form>
+    </div>
+</div>
+
+<script>
+var studentsData = [];
+var currentClassFilter = 'all';
+
+function showToast(message, type) {
+    type = type || 'success';
+    var container = document.getElementById('toastContainer');
+    if (!container) return;
+    var toast = document.createElement('div');
+    toast.className = 'toast ' + type;
+    var iconClass = (type === 'success') ? 'fa-check-circle' : 'fa-exclamation-circle';
+    toast.innerHTML = '<i class="fas ' + iconClass + '"></i><span>' + message + '</span>';
+    container.appendChild(toast);
+    setTimeout(function() { if(toast.parentNode) toast.remove(); }, 3000);
+}
+
+function showLoading(message) {
+    message = message || 'লোড হচ্ছে...';
+    var overlay = document.getElementById('loadingOverlay');
+    if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'loadingOverlay';
+        overlay.className = 'loading-overlay';
+        overlay.innerHTML = '<div class="text-center"><div class="loading-spinner mx-auto"></div><p class="text-white mt-3" id="loadingMessage"></p></div>';
+        document.body.appendChild(overlay);
+    }
+    var loadingMsg = document.getElementById('loadingMessage');
+    if (loadingMsg) loadingMsg.textContent = message;
+    overlay.style.display = 'flex';
+}
+
+function hideLoading() {
+    var overlay = document.getElementById('loadingOverlay');
+    if (overlay) overlay.style.display = 'none';
+}
+
+async function loadStudents() {
+    try {
+        showLoading('ছাত্র তালিকা লোড হচ্ছে...');
+        var url = '/api/students';
+        if (currentClassFilter !== 'all') url = url + '?class=' + currentClassFilter;
+        var response = await fetch(url);
+        studentsData = await response.json();
+        renderStudents(studentsData);
+        updateStats();
+        hideLoading();
+    } catch(e) {
+        hideLoading();
+        showToast('ছাত্র তালিকা লোড করতে সমস্যা', 'error');
+    }
+}
+
+function renderStudents(students) {
+    var tbody = document.getElementById('studentsTable');
+    if (!students.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-8 text-gray-500">কোনো ছাত্র নেই</td></tr>';
+        return;
+    }
+    var html = '';
+    for (var i = 0; i < students.length; i++) {
+        var s = students[i];
+        html += '<tr class="hover:bg-gray-50">';
+        html += '<td class="px-6 py-4 font-mono">' + s.student_id + '</td>';
+        html += '<td class="px-6 py-4 font-medium">' + escapeHtml(s.name) + '</td>';
+        html += '<td class="px-6 py-4">' + s.class + 'ম</td>';
+        html += '<td class="px-6 py-4">' + (s.email || '-') + '</td>';
+        html += '<td class="px-6 py-4">' + (s.contact || '-') + '</td>';
+        html += '<td class="px-6 py-4"><span class="font-bold text-blue-600">' + (s.xp || 0) + '</span></td>';
+        html += '<td class="px-6 py-4">';
+        html += '<button onclick="editStudent(\'' + s.student_id + '\')" class="text-blue-600 mr-2"><i class="fas fa-edit"></i></button>';
+        html += '<button onclick="manageFees(\'' + s.student_id + '\', \'' + escapeHtml(s.name) + '\')" class="text-green-600 mr-2"><i class="fas fa-money-bill-wave"></i></button>';
+        html += '<button onclick="showResetPasswordModal(\'' + s.student_id + '\')" class="text-yellow-600 mr-2"><i class="fas fa-key"></i></button>';
+        html += '<button onclick="deleteStudent(\'' + s.student_id + '\')" class="text-red-600"><i class="fas fa-trash"></i></button>';
+        html += '</td></tr>';
+    }
+    tbody.innerHTML = html;
+}
+
+function updateStats() {
+    document.getElementById('totalStudents').textContent = studentsData.length;
+    var activeCount = 0;
+    for (var i = 0; i < studentsData.length; i++) {
+        if (studentsData[i].is_deleted === 0) activeCount++;
+    }
+    document.getElementById('activeStudents').textContent = activeCount;
+}
+
+function filterStudents() {
+    currentClassFilter = document.getElementById('classFilter').value;
+    loadStudents();
+}
+
+async function searchStudents() {
+    var query = document.getElementById('searchInput').value.trim();
+    var classFilter = document.getElementById('classFilter').value;
+    if (!query) {
+        loadStudents();
+        return;
+    }
+    showLoading('খুঁজছি...');
+    var response = await fetch('/api/students/search?q=' + encodeURIComponent(query) + '&class=' + classFilter);
+    var results = await response.json();
+    renderStudents(results);
+    hideLoading();
+}
+
+async function exportStudents() {
+    var classFilter = document.getElementById('classFilter').value;
+    window.open('/api/students/export-csv?class=' + classFilter, '_blank');
+}
+
+function showAddModal() {
+    document.getElementById('addModal').classList.add('active');
+    document.getElementById('addModal').classList.remove('hidden');
+    document.getElementById('addModal').style.display = 'flex';
+}
+
+function closeAddModal() {
+    document.getElementById('addModal').classList.remove('active');
+    document.getElementById('addModal').classList.add('hidden');
+    document.getElementById('addModal').style.display = 'none';
+    document.getElementById('addStudentForm').reset();
+}
+
+var addForm = document.getElementById('addStudentForm');
+if (addForm) {
+    addForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        showLoading('ছাত্র যোগ করা হচ্ছে...');
+        var data = {
+            name: document.getElementById('name').value,
+            class: document.getElementById('class').value,
+            email: document.getElementById('email').value,
+            contact: document.getElementById('contact').value,
+            address: document.getElementById('address').value,
+            guardian_name: document.getElementById('guardian_name').value,
+            guardian_phone: document.getElementById('guardian_phone').value
+        };
+        var response = await fetch('/api/students', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        var result = await response.json();
+        hideLoading();
+        if (result.success) {
+            showToast('ছাত্র যোগ! আইডি: ' + result.student_id + ', পাসওয়ার্ড: ' + result.password, 'success');
+            closeAddModal();
+            loadStudents();
+        } else {
+            showToast('ত্রুটি: ' + result.message, 'error');
+        }
+    });
+}
+
+function showImportModal() {
+    document.getElementById('importModal').classList.add('active');
+    document.getElementById('importModal').classList.remove('hidden');
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+function closeImportModal() {
+    document.getElementById('importModal').classList.remove('active');
+    document.getElementById('importModal').classList.add('hidden');
+    document.getElementById('importModal').style.display = 'none';
+    document.getElementById('importForm').reset();
+    document.getElementById('importResult').innerHTML = '';
+}
+
+var importForm = document.getElementById('importForm');
+if (importForm) {
+    importForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var file = document.getElementById('csvFile').files[0];
+        if (!file) {
+            showToast('ফাইল নির্বাচন করুন', 'warning');
+            return;
+        }
+        var formData = new FormData();
+        formData.append('file', file);
+        document.getElementById('importResult').innerHTML = '<div class="text-center py-2"><i class="fas fa-spinner fa-spin"></i> ইম্পোর্ট হচ্ছে...</div>';
+        var response = await fetch('/api/students/import-csv', { method: 'POST', body: formData });
+        var result = await response.json();
+        if (result.success) {
+            document.getElementById('importResult').innerHTML = '<div class="text-green-600">' + (result.message || result.imported + ' জন ইম্পোর্ট, ' + result.skipped + ' জন স্কিপ') + '</div>';
+            setTimeout(function() { closeImportModal(); loadStudents(); }, 2000);
+        } else {
+            document.getElementById('importResult').innerHTML = '<div class="text-red-600">ত্রুটি: ' + result.message + '</div>';
+        }
+    });
+}
+
+async function editStudent(id) {
+    var student = null;
+    for (var i = 0; i < studentsData.length; i++) {
+        if (studentsData[i].student_id === id) {
+            student = studentsData[i];
+            break;
+        }
+    }
+    if (!student) return;
+    document.getElementById('editId').value = student.student_id;
+    document.getElementById('editName').value = student.name;
+    document.getElementById('editClass').value = student.class;
+    document.getElementById('editEmail').value = student.email || '';
+    document.getElementById('editContact').value = student.contact || '';
+    document.getElementById('editAddress').value = student.address || '';
+    document.getElementById('editGuardianName').value = student.guardian_name || '';
+    document.getElementById('editGuardianPhone').value = student.guardian_phone || '';
+    document.getElementById('editXp').value = student.xp || 0;
+    document.getElementById('editModal').classList.add('active');
+    document.getElementById('editModal').classList.remove('hidden');
+    document.getElementById('editModal').style.display = 'flex';
+}
+
+function closeEditModal() {
+    document.getElementById('editModal').classList.remove('active');
+    document.getElementById('editModal').classList.add('hidden');
+    document.getElementById('editModal').style.display = 'none';
+}
+
+var editForm = document.getElementById('editStudentForm');
+if (editForm) {
+    editForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var id = document.getElementById('editId').value;
+        var data = {
+            name: document.getElementById('editName').value,
+            class: document.getElementById('editClass').value,
+            email: document.getElementById('editEmail').value,
+            contact: document.getElementById('editContact').value,
+            address: document.getElementById('editAddress').value,
+            guardian_name: document.getElementById('editGuardianName').value,
+            guardian_phone: document.getElementById('editGuardianPhone').value
+        };
+        await fetch('/api/students/' + id, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        });
+        var xp = parseInt(document.getElementById('editXp').value);
+        await fetch('/api/student/' + id + '/xp', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ xp: xp })
+        });
+        closeEditModal();
+        loadStudents();
+        showToast('আপডেট হয়েছে', 'success');
+    });
+}
+
+function showResetPasswordModal(id) {
+    document.getElementById('resetStudentId').value = id;
+    document.getElementById('newPassword').value = '';
+    document.getElementById('resetPasswordModal').classList.add('active');
+    document.getElementById('resetPasswordModal').classList.remove('hidden');
+    document.getElementById('resetPasswordModal').style.display = 'flex';
+}
+
+function closeResetPasswordModal() {
+    document.getElementById('resetPasswordModal').classList.remove('active');
+    document.getElementById('resetPasswordModal').classList.add('hidden');
+    document.getElementById('resetPasswordModal').style.display = 'none';
+}
+
+var resetForm = document.getElementById('resetPasswordForm');
+if (resetForm) {
+    resetForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var id = document.getElementById('resetStudentId').value;
+        var newPassword = document.getElementById('newPassword').value;
+        if (!newPassword) {
+            showToast('পাসওয়ার্ড লিখুন', 'warning');
+            return;
+        }
+        var response = await fetch('/api/students/' + id + '/reset-password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ new_password: newPassword })
+        });
+        var result = await response.json();
+        if (result.success) {
+            showToast('পাসওয়ার্ড পরিবর্তন করা হয়েছে: ' + result.new_password, 'success');
+            closeResetPasswordModal();
+        } else {
+            showToast('ত্রুটি', 'error');
+        }
+    });
+}
+
+async function deleteStudent(id) {
+    if (!confirm('ছাত্র মুছবেন?')) return;
+    await fetch('/api/students/' + id, { method: 'DELETE' });
+    loadStudents();
+    showToast('মুছে ফেলা হয়েছে', 'success');
+}
+
+async function manageFees(studentId, studentName) {
+    document.getElementById('feesStudentName').textContent = studentName;
+    document.getElementById('feesStudentId').textContent = studentId;
+    var response = await fetch('/api/student/fees?student_id=' + studentId);
+    var data = await response.json();
+    var container = document.getElementById('feesContent');
+    var recordsHtml = '';
+    var sortedRecords = data.records.sort(function(a, b) { return a.month - b.month; });
+    for (var i = 0; i < sortedRecords.length; i++) {
+        var r = sortedRecords[i];
+        recordsHtml += '<tr class="border-t">';
+        recordsHtml += '<td class="p-3 font-medium">' + r.month_name + '</td>';
+        recordsHtml += '<td class="p-3">' + r.year + '</td>';
+        recordsHtml += '<td class="p-3">৳' + r.amount + '</td>';
+        recordsHtml += '<td class="p-3"><span class="px-2 py-1 rounded-full text-xs ' + (r.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + '">' + (r.status === 'paid' ? 'পরিশোধিত' : 'বাকি') + '</span></td>';
+        recordsHtml += '<td class="p-3">';
+        if (r.status === 'unpaid') {
+            recordsHtml += '<button onclick="showPayFeeModal(\'' + studentId + '\', \'' + studentName + '\', ' + r.month + ', ' + r.year + ', \'' + r.month_name + '\', ' + r.amount + ')" class="px-3 py-1 rounded-lg text-sm bg-green-500 text-white"><i class="fas fa-money-bill-wave mr-1"></i>প্রদান</button>';
+        } else {
+            recordsHtml += '<button onclick="updateFeeStatus(\'' + studentId + '\', ' + r.month + ', ' + r.year + ', ' + r.amount + ', \'unpaid\')" class="px-3 py-1 rounded-lg text-sm bg-red-500 text-white"><i class="fas fa-times mr-1"></i>বাতিল</button>';
+        }
+        recordsHtml += '</td>';
+        recordsHtml += '<td class="p-3">';
+        if (r.status === 'paid') {
+            recordsHtml += '<button onclick="downloadInvoice(\'' + studentId + '\', ' + r.month + ', ' + r.year + ')" class="px-3 py-1 rounded-lg text-sm bg-blue-500 text-white"><i class="fas fa-download mr-1"></i>ইনভয়েস</button>';
+        } else {
+            recordsHtml += '<span class="text-gray-400">-</span>';
+        }
+        recordsHtml += '</td></tr>';
+    }
+    container.innerHTML = '<div class="mb-4 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl"><div class="grid grid-cols-1 md:grid-cols-3 gap-4"><div><p class="text-sm text-gray-600">ছাত্রের নাম</p><p class="font-bold">' + data.student_name + '</p></div><div><p class="text-sm text-gray-600">শ্রেণি</p><p class="font-bold">' + data.student_class + 'ম</p></div><div><p class="text-sm text-gray-600">মোট পরিশোধ / বাকি</p><p class="font-bold"><span class="text-green-600">৳' + data.total_paid + '</span> / <span class="text-red-600">৳' + data.total_due + '</span></p></div></div></div><div class="overflow-x-auto"><table class="w-full min-w-[600px]"><thead class="bg-gray-50"><tr><th class="p-3 text-left">মাস</th><th class="p-3 text-left">বছর</th><th class="p-3 text-left">পরিমাণ</th><th class="p-3 text-left">স্ট্যাটাস</th><th class="p-3 text-left">অ্যাকশন</th><th class="p-3 text-left">ইনভয়েস</th></tr></thead><tbody>' + recordsHtml + '</tbody></table></div>';
+    document.getElementById('feesModal').classList.remove('hidden');
+    document.getElementById('feesModal').classList.add('flex');
+    document.getElementById('feesModal').style.display = 'flex';
+}
+
+function showPayFeeModal(studentId, studentName, month, year, monthName, amount) {
+    document.getElementById('payStudentId').value = studentId;
+    document.getElementById('payStudentName').value = studentName;
+    document.getElementById('payMonth').value = month;
+    document.getElementById('payYear').value = year;
+    document.getElementById('payMonthName').value = monthName;
+    document.getElementById('payAmount').value = amount;
+    document.getElementById('payRemarks').value = monthName + ' ' + year + ' মাসিক ফি';
+    closeFeesModal();
+    document.getElementById('payFeeModal').classList.remove('hidden');
+    document.getElementById('payFeeModal').classList.add('flex');
+    document.getElementById('payFeeModal').style.display = 'flex';
+}
+
+function closePayFeeModal() {
+    document.getElementById('payFeeModal').classList.add('hidden');
+    document.getElementById('payFeeModal').classList.remove('flex');
+    document.getElementById('payFeeModal').style.display = 'none';
+}
+
+function closeFeesModal() {
+    document.getElementById('feesModal').classList.add('hidden');
+    document.getElementById('feesModal').classList.remove('flex');
+    document.getElementById('feesModal').style.display = 'none';
+}
+
+var payForm = document.getElementById('payFeeForm');
+if (payForm) {
+    payForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var studentId = document.getElementById('payStudentId').value;
+        var month = parseInt(document.getElementById('payMonth').value);
+        var year = parseInt(document.getElementById('payYear').value);
+        var amount = parseFloat(document.getElementById('payAmount').value);
+        var remarks = document.getElementById('payRemarks').value;
+        var response = await fetch('/api/student/' + studentId + '/fee', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_id: studentId,
+                month: month,
+                year: year,
+                amount: amount,
+                status: amount > 0 ? 'paid' : 'unpaid',
+                remarks: remarks
+            })
+        });
+        var result = await response.json();
+        if (result.success) {
+            showToast('৳' + amount + ' ফি প্রদান রেকর্ড করা হয়েছে!', 'success');
+            closePayFeeModal();
+            manageFees(studentId, document.getElementById('payStudentName').value);
+        } else {
+            showToast('ত্রুটি', 'error');
+        }
+    });
+}
+
+async function updateFeeStatus(studentId, month, year, amount, newStatus) {
+    var response = await fetch('/api/student/' + studentId + '/fee', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            student_id: studentId,
+            month: month,
+            year: year,
+            amount: amount,
+            status: newStatus,
+            remarks: 'মার্কড ' + newStatus
+        })
+    });
+    var result = await response.json();
+    if (result.success) {
+        showToast('ফি ' + (newStatus === 'paid' ? 'পরিশোধিত' : 'বাতিল') + ' হয়েছে', 'success');
+        manageFees(studentId, document.getElementById('feesStudentName').textContent);
+    }
+}
+
+function downloadInvoice(studentId, month, year) {
+    window.open('/api/invoice/' + studentId + '/' + month + '/' + year, '_blank');
+}
+
+function escapeHtml(text) {
+    if (!text) return '';
+    var div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+var searchInput = document.getElementById('searchInput');
+if (searchInput) {
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') searchStudents();
+    });
+}
+
+var modalStyle = document.createElement('style');
+modalStyle.textContent = '.modal.active { display: flex !important; } .fixed.inset-0.bg-black\\/50.hidden { display: none; } .fixed.inset-0.bg-black\\/50.flex { display: flex; }';
+document.head.appendChild(modalStyle);
+
+loadStudents();
+</script>
+{% endblock %}

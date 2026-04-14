@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ক্লাস রুটিন - Home of Chemistry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%); }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .schedule-section { display: none; }
+        .schedule-section.active { display: block; animation: fadeInUp 0.5s ease; }
+        .filter-btn { padding: 10px 24px; border-radius: 12px; background: white; border: none; cursor: pointer; font-weight: 600; transition: all 0.3s; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+        .filter-btn.active { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); color: white; box-shadow: 0 4px 12px rgba(30,60,114,0.3); }
+        .filter-btn:hover:not(.active) { background: #e8ecf1; transform: translateY(-2px); }
+        .slot-card { background: white; border-radius: 20px; padding: 24px; border-left: 5px solid #1e3c72; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.05); height: 100%; }
+        .slot-card:hover { transform: translateX(8px) translateY(-5px); box-shadow: 0 15px 30px -12px rgba(0,0,0,0.15); }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .year-selector { background: white; border-radius: 12px; padding: 8px 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); display: inline-flex; align-items: center; gap: 10px; }
+        .navbar a { transition: all 0.3s; }
+        .navbar a:hover { color: #1e3c72; }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background: white; border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; border-left: 4px solid; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 group">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-10 w-auto rounded-full transition-transform group-hover:scale-105">
+                    <span class="text-xl font-bold text-gray-800">Home of Chemistry</span>
+                </a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="{{ url_for('index') }}" class="text-gray-600 hover:text-blue-600 font-medium">হোম</a>
+                    <a href="{{ url_for('schedule') }}" class="text-blue-600 font-semibold border-b-2 border-blue-600 pb-1">রুটিন</a>
+                    <a href="{{ url_for('result') }}" class="text-gray-600 hover:text-blue-600 font-medium">ফলাফল</a>
+                    <a href="{{ url_for('contact') }}" class="text-gray-600 hover:text-blue-600 font-medium">যোগাযোগ</a>
+                    {% if session.get('student_id') or session.get('admin_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">ড্যাশবোর্ড</a>
+                    {% else %}
+                    <a href="{{ url_for('login_page') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">লগইন</a>
+                    {% endif %}
+                </div>
+                <button id="mobileMenuBtn" class="md:hidden text-gray-600"><i class="fas fa-bars text-2xl"></i></button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-t shadow-lg">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('index') }}" class="block py-2 text-gray-600 hover:text-blue-600">হোম</a>
+                <a href="{{ url_for('schedule') }}" class="block py-2 text-blue-600 font-semibold">রুটিন</a>
+                <a href="{{ url_for('result') }}" class="block py-2 text-gray-600 hover:text-blue-600">ফলাফল</a>
+                <a href="{{ url_for('contact') }}" class="block py-2 text-gray-600 hover:text-blue-600">যোগাযোগ</a>
+                {% if session.get('student_id') or session.get('admin_id') %}
+                <a href="{{ url_for('dashboard') }}" class="block py-2 btn-primary text-white text-center rounded-xl">ড্যাশবোর্ড</a>
+                {% else %}
+                <a href="{{ url_for('login_page') }}" class="block py-2 btn-primary text-white text-center rounded-xl">লগইন</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto px-4 py-12">
+        <div class="text-center mb-8">
+            <h1 class="text-4xl md:text-5xl font-bold text-gray-800 mb-2">ক্লাসের সময়সূচী</h1>
+            <div class="flex justify-center items-center gap-4 mt-4">
+                <div class="year-selector">
+                    <i class="fas fa-calendar-alt text-blue-600"></i>
+                    <select id="yearSelect" class="border-0 bg-transparent font-semibold text-gray-700 focus:outline-none">
+                        <option value="2023">২০২৩</option>
+                        <option value="2024">২০২৪</option>
+                        <option value="2025">২০২৫</option>
+                        <option value="2026">২০২৬</option>
+                        <option value="2027">২০২৭</option>
+                        <option value="2028">২০২৮</option>
+                    </select>
+                </div>
+                <button onclick="changeYear()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-blue-700 transition">
+                    <i class="fas fa-sync-alt mr-1"></i> দেখুন
+                </button>
+            </div>
+            <p class="text-gray-500 mt-2" id="scheduleYearLabel">একাডেমিক বছর লোড হচ্ছে...</p>
+        </div>
+        
+        <div class="flex flex-wrap gap-3 mb-8 justify-center" id="filterButtons"></div>
+        <div id="scheduleContent"></div>
+    </div>
+
+    <footer class="gradient-bg text-white py-12 mt-12">
+        <div class="max-w-7xl mx-auto px-4 text-center">
+            <p id="footerYear">&copy; 2025 Home of Chemistry. সকল অধিকার সংরক্ষিত</p>
+        </div>
+    </footer>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        function showToast(message, type) {
+            var container = document.getElementById('toastContainer');
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            var iconClass = (type === 'success') ? 'fa-check-circle' : 'fa-exclamation-circle';
+            toast.innerHTML = '<i class="fas ' + iconClass + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function() { if(toast.parentNode) toast.remove(); }, 3000);
+        }
+        
+        let allSchedules = [];
+        let currentYear = localStorage.getItem('currentScheduleYear') || '2025';
+        
+        // Load academic year from server
+        async function loadAcademicYear() {
+            try {
+                const response = await fetch('/api/settings/academic-year');
+                const data = await response.json();
+                if (data.academic_year) {
+                    currentYear = data.academic_year;
+                    localStorage.setItem('currentScheduleYear', currentYear);
+                }
+            } catch(e) {
+                console.error('Error loading academic year:', e);
+            }
+            document.getElementById('yearSelect').value = currentYear;
+            document.getElementById('scheduleYearLabel').innerHTML = 'একাডেমিক বছর ' + currentYear;
+            document.getElementById('footerYear').innerHTML = '&copy; ' + currentYear + ' Home of Chemistry. সকল অধিকার সংরক্ষিত';
+            await loadSchedule();
+        }
+        
+        function changeYear() {
+            currentYear = document.getElementById('yearSelect').value;
+            localStorage.setItem('currentScheduleYear', currentYear);
+            document.getElementById('scheduleYearLabel').innerHTML = 'একাডেমিক বছর ' + currentYear;
+            document.getElementById('footerYear').innerHTML = '&copy; ' + currentYear + ' Home of Chemistry. সকল অধিকার সংরক্ষিত';
+            loadSchedule();
+            showToast(currentYear + ' সালের রুটিন লোড করা হচ্ছে', 'success');
+        }
+        
+        async function loadSchedule() {
+            try {
+                var response = await fetch('/api/schedule');
+                allSchedules = await response.json();
+                renderSchedule(allSchedules);
+            } catch(e) { 
+                console.error('Error loading schedule:', e);
+                showToast('রুটিন লোড করতে সমস্যা হয়েছে', 'error'); 
+            }
+        }
+
+        function renderSchedule(schedules) {
+            var validClasses = ['8', '9', '10', '11', '12'];
+            var filteredSchedules = [];
+            for (var i = 0; i < schedules.length; i++) {
+                var schedule = schedules[i];
+                if (validClasses.indexOf(schedule.class_name) !== -1) {
+                    var scheduleYear = schedule.academic_year || '2025';
+                    if (scheduleYear === currentYear) { 
+                        filteredSchedules.push(schedule); 
+                    }
+                }
+            }
+            
+            var classes = [];
+            for (var i = 0; i < filteredSchedules.length; i++) {
+                var className = filteredSchedules[i].class_name;
+                if (classes.indexOf(className) === -1) { classes.push(className); }
+            }
+            classes.sort(function(a, b) { return Number(a) - Number(b); });
+            
+            var classNames = { '8': 'অষ্টম শ্রেণী', '9': 'নবম শ্রেণী', '10': 'দশম শ্রেণী', '11': 'একাদশ শ্রেণী', '12': 'দ্বাদশ শ্রেণী' };
+            var filterDiv = document.getElementById('filterButtons');
+            var contentDiv = document.getElementById('scheduleContent');
+            
+            if (classes.length === 0) {
+                filterDiv.innerHTML = '<p class="text-center text-gray-500 w-full py-8">' + currentYear + ' সালের জন্য কোনো সময়সূচী নেই</p>';
+                contentDiv.innerHTML = '';
+                return;
+            }
+            
+            var filterHtml = '';
+            for (var i = 0; i < classes.length; i++) {
+                var activeClass = (i === 0) ? 'active' : '';
+                filterHtml += '<button class="filter-btn ' + activeClass + '" data-class="' + classes[i] + '">' + classNames[classes[i]] + '</button>';
+            }
+            filterDiv.innerHTML = filterHtml;
+            
+            var contentHtml = '';
+            for (var c = 0; c < classes.length; c++) {
+                var classNum = classes[c];
+                var activeSection = (c === 0) ? 'active' : '';
+                contentHtml += '<div class="schedule-section ' + activeSection + '" id="schedule-' + classNum + '">';
+                contentHtml += '<h2 class="text-3xl font-bold text-center text-blue-700 mb-8">' + classNames[classNum] + ' - রসায়ন (' + currentYear + ')</h2>';
+                contentHtml += '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">';
+                for (var s = 0; s < filteredSchedules.length; s++) {
+                    if (filteredSchedules[s].class_name === classNum) {
+                        contentHtml += '<div class="slot-card">';
+                        contentHtml += '<div class="flex items-start gap-3 mb-3"><i class="fas fa-calendar-day text-blue-500 text-lg mt-1"></i><div class="font-semibold text-gray-800 text-lg">' + escapeHtml(filteredSchedules[s].days) + '</div></div>';
+                        contentHtml += '<div class="flex items-center gap-3 mb-3 text-gray-600"><i class="fas fa-clock text-green-500"></i><span>সময়: ' + escapeHtml(filteredSchedules[s].time_slot) + '</span></div>';
+                        contentHtml += '<div class="mt-4 pt-3 border-t border-gray-100">';
+                        contentHtml += '<div class="flex items-center gap-3 mb-2"><i class="fas fa-book text-purple-500"></i><p><strong>বিষয়:</strong> ' + escapeHtml(filteredSchedules[s].subject) + '</p></div>';
+                        contentHtml += '<div class="flex items-center gap-3"><i class="fas fa-chalkboard-user text-orange-500"></i><p><strong>শিক্ষক:</strong> ' + escapeHtml(filteredSchedules[s].teacher) + '</p></div>';
+                        contentHtml += '</div></div>';
+                    }
+                }
+                contentHtml += '</div></div>';
+            }
+            contentDiv.innerHTML = contentHtml;
+            
+            var filterBtns = document.querySelectorAll('.filter-btn');
+            for (var i = 0; i < filterBtns.length; i++) {
+                filterBtns[i].addEventListener('click', function() {
+                    var classValue = this.dataset.class;
+                    var allBtns = document.querySelectorAll('.filter-btn');
+                    for (var j = 0; j < allBtns.length; j++) {
+                        allBtns[j].classList.remove('active');
+                    }
+                    this.classList.add('active');
+                    var allSections = document.querySelectorAll('.schedule-section');
+                    for (var k = 0; k < allSections.length; k++) { allSections[k].classList.remove('active'); }
+                    var targetSection = document.getElementById('schedule-' + classValue);
+                    if (targetSection) targetSection.classList.add('active');
+                });
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Mobile menu toggle
+        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() { 
+            document.getElementById('mobileMenu')?.classList.toggle('hidden'); 
+        });
+        
+        // Listen for storage events from admin panel
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'scheduleYearChange' || e.key === 'currentScheduleYear') {
+                loadAcademicYear();
+            }
+        });
+
+        loadAcademicYear();
+    </script>
+</body>
+</html>

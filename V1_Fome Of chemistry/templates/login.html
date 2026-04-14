@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>লগইন - Home of Chemistry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    <style>
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); min-height: 100vh; }
+        .login-card { animation: fadeInUp 0.6s ease-out; background: white; border-radius: 24px; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        .btn-login { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; }
+        .btn-login:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-md">
+        <div class="text-center mb-8">
+            <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-20 mx-auto mb-4">
+            <h1 class="text-4xl font-bold text-white mb-2">Home of Chemistry</h1>
+            <p class="text-blue-200">লগইন করুন আপনার অ্যাকাউন্টে</p>
+        </div>
+        
+        <div class="login-card shadow-2xl overflow-hidden">
+            <div class="p-8">
+                <h2 class="text-2xl font-bold text-gray-800 text-center mb-6">স্বাগতম</h2>
+                
+                <form id="loginForm">
+                    <div class="mb-4">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">
+                            <i class="fas fa-user mr-2"></i>ইউজারনেম / ছাত্র আইডি
+                        </label>
+                        <input type="text" id="username" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="admin অথবা 001" required>
+                        
+                    </div>
+                    
+                    <div class="mb-6">
+                        <label class="block text-gray-700 text-sm font-semibold mb-2">
+                            <i class="fas fa-lock mr-2"></i>পাসওয়ার্ড
+                        </label>
+                        <input type="password" id="password" 
+                               class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="পাসওয়ার্ড লিখুন" required>
+                    </div>
+                    
+                    <button type="submit" class="btn-login w-full text-white font-bold py-3 rounded-xl transition transform hover:scale-105">
+                        <i class="fas fa-sign-in-alt mr-2"></i>লগইন
+                    </button>
+                </form>
+                
+                <div id="errorMessage" class="mt-4 text-red-500 text-sm text-center hidden"></div>
+                
+                <div class="mt-6 pt-6 border-t text-center">
+                    <!-- <div class="bg-blue-50 rounded-xl p-3 text-sm">
+                        <p class="text-gray-600"><i class="fas fa-info-circle mr-1"></i> ডেমো অ্যাকাউন্ট:</p>
+                        <p class="text-gray-500 mt-1"><strong>অ্যাডমিন:</strong> username='admin', password='admin123'</p>
+                        <p class="text-gray-500"><strong>ছাত্র:</strong> ID='001', password='123456'</p>
+                    </div> -->
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+            const errorDiv = document.getElementById('errorMessage');
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>লগইন হচ্ছে...';
+            submitBtn.disabled = true;
+            errorDiv.classList.add('hidden');
+            
+            try {
+                const response = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+                const data = await response.json();
+                
+                if (data.success) {
+                    window.location.href = data.redirect;
+                } else {
+                    errorDiv.textContent = data.message || 'ভুল ইউজারনেম বা পাসওয়ার্ড';
+                    errorDiv.classList.remove('hidden');
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.disabled = false;
+                }
+            } catch (error) {
+                errorDiv.textContent = 'নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।';
+                errorDiv.classList.remove('hidden');
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+    </script>
+<!-- Add this before closing </body> tag in each standalone file -->
+<script>
+    // Scroll Animations
+    const observerOptions = { threshold: 0.1, rootMargin: '0px 0px -50px 0px' };
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('animate-visible');
+            }
+        });
+    }, observerOptions);
+    
+    document.querySelectorAll('.animate-on-scroll').forEach(el => {
+        observer.observe(el);
+    });
+
+    // Mobile menu toggle (add if not present)
+    document.getElementById('mobileMenuBtn')?.addEventListener('click', () => {
+        document.getElementById('mobileMenu')?.classList.toggle('hidden');
+    });
+</script>
+</body>
+</html>

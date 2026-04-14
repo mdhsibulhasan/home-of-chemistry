@@ -1,0 +1,330 @@
+{% extends "base.html" %}
+{% block title %}পরীক্ষার ফলাফল - Home of Chemistry{% endblock %}
+{% block page_title %}পরীক্ষার ফলাফল ও উত্তরমালা{% endblock %}
+
+{% block content %}
+<div id="resultsContainer" class="space-y-6">
+    <div class="text-center py-16">
+        <div class="inline-block">
+            <div class="loading-spinner mx-auto"></div>
+            <p class="mt-4 text-gray-500">ফলাফল লোড হচ্ছে...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+    .result-card {
+        transition: all 0.3s ease;
+    }
+    .result-card:hover {
+        transform: translateY(-3px);
+    }
+    .score-circle {
+        transition: all 0.5s ease;
+    }
+    .question-card {
+        transition: all 0.3s ease;
+        border: 1px solid #e5e7eb;
+    }
+    .question-card:hover {
+        transform: translateX(5px);
+        box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1);
+    }
+    .correct-answer {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    }
+    .wrong-answer {
+        background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+    }
+    .option-highlight {
+        background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        color: white;
+        border-radius: 8px;
+        padding: 8px 12px;
+    }
+    .print-btn {
+        transition: all 0.3s ease;
+    }
+    .print-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(30,60,114,0.3);
+    }
+    @media print {
+        .no-print, .top-bar, .sidebar, .btn-primary, .print-btn, .mobile-toggle, .profile-dropdown {
+            display: none !important;
+        }
+        .main-content {
+            margin: 0 !important;
+            padding: 0 !important;
+        }
+        .result-card {
+            break-inside: avoid;
+        }
+        .question-card {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+    }
+</style>
+
+<script>
+    const examId = window.location.pathname.split('/')[2];
+    
+    async function loadResults() {
+        try {
+            const response = await fetch(`/api/student/exam/${examId}/answers`);
+            if (!response.ok) throw new Error('ফলাফল পাওয়া যায়নি');
+            const data = await response.json();
+            
+            const attempt = data.attempt;
+            const exam = data.exam;
+            const questions = data.questions;
+            const answers = data.answers;
+            
+            let score = 0;
+            const questionResults = [];
+            
+            questions.forEach((q, idx) => {
+                const userAnswer = answers[idx + 1];
+                const isCorrect = userAnswer === q.correct_answer;
+                if (isCorrect) score += q.marks;
+                questionResults.push({
+                    ...q,
+                    userAnswer: userAnswer,
+                    isCorrect: isCorrect,
+                    number: idx + 1
+                });
+            });
+            
+            const percentage = ((score / exam.total_marks) * 100).toFixed(1);
+            const passed = percentage >= exam.passing_marks;
+            
+            // Calculate performance stats
+            const totalQuestions = questions.length;
+            const correctCount = questionResults.filter(q => q.isCorrect).length;
+            const wrongCount = totalQuestions - correctCount;
+            const unansweredCount = questionResults.filter(q => !q.userAnswer).length;
+            
+            // Generate grade based on percentage
+            let grade = '', gradeColor = '', gradeIcon = '';
+            if (percentage >= 90) { grade = 'A+'; gradeColor = 'text-purple-600'; gradeIcon = 'fa-crown'; }
+            else if (percentage >= 80) { grade = 'A'; gradeColor = 'text-blue-600'; gradeIcon = 'fa-star'; }
+            else if (percentage >= 70) { grade = 'B+'; gradeColor = 'text-green-600'; gradeIcon = 'fa-thumbs-up'; }
+            else if (percentage >= 60) { grade = 'B'; gradeColor = 'text-cyan-600'; gradeIcon = 'fa-smile'; }
+            else if (percentage >= 50) { grade = 'C'; gradeColor = 'text-yellow-600'; gradeIcon = 'fa-meh'; }
+            else if (percentage >= 40) { grade = 'D'; gradeColor = 'text-orange-600'; gradeIcon = 'fa-frown'; }
+            else { grade = 'F'; gradeColor = 'text-red-600'; gradeIcon = 'fa-sad-tear'; }
+            
+            const html = `
+                <!-- Result Header Card -->
+                <div class="result-card bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-blue-600 to-purple-600 px-6 py-8 text-white text-center">
+                        <h2 class="text-2xl md:text-3xl font-bold mb-2">${escapeHtml(exam.title)}</h2>
+                        <p class="text-blue-100">${exam.description || 'পরীক্ষার ফলাফল ও উত্তরমালা'}</p>
+                    </div>
+                    
+                    <!-- Score Overview -->
+                    <div class="p-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                            <div class="text-center p-4 bg-green-50 rounded-xl">
+                                <i class="fas fa-check-circle text-green-500 text-2xl mb-2"></i>
+                                <p class="text-2xl font-bold text-green-600">${score}/${exam.total_marks}</p>
+                                <p class="text-sm text-gray-500">প্রাপ্ত নম্বর</p>
+                            </div>
+                            <div class="text-center p-4 bg-blue-50 rounded-xl">
+                                <i class="fas fa-chart-line text-blue-500 text-2xl mb-2"></i>
+                                <p class="text-2xl font-bold text-blue-600">${percentage}%</p>
+                                <p class="text-sm text-gray-500">পার্সেন্টেজ</p>
+                            </div>
+                            <div class="text-center p-4 ${passed ? 'bg-green-50' : 'bg-red-50'} rounded-xl">
+                                <i class="fas ${passed ? 'fa-trophy' : 'fa-exclamation-triangle'} ${passed ? 'text-green-500' : 'text-red-500'} text-2xl mb-2"></i>
+                                <p class="text-2xl font-bold ${passed ? 'text-green-600' : 'text-red-600'}">${passed ? 'পাস' : 'ফেল'}</p>
+                                <p class="text-sm text-gray-500">ফলাফল</p>
+                            </div>
+                            <div class="text-center p-4 bg-purple-50 rounded-xl">
+                                <i class="fas ${gradeIcon} text-purple-500 text-2xl mb-2"></i>
+                                <p class="text-2xl font-bold ${gradeColor}">${grade}</p>
+                                <p class="text-sm text-gray-500">গ্রেড</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Performance Stats -->
+                        <div class="bg-gray-50 rounded-xl p-5 mb-6">
+                            <h3 class="text-lg font-semibold text-gray-800 mb-4 flex items-center">
+                                <i class="fas fa-chart-pie text-blue-500 mr-2"></i>পারফরম্যান্স বিশ্লেষণ
+                            </h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="text-center">
+                                    <div class="relative inline-block">
+                                        <svg class="w-20 h-20 mx-auto">
+                                            <circle class="text-gray-200" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40"/>
+                                            <circle class="text-green-500 score-circle" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40" 
+                                                    stroke-dasharray="${2 * Math.PI * 34}" stroke-dashoffset="${2 * Math.PI * 34 * (1 - correctCount/totalQuestions)}"
+                                                    transform="rotate(-90 40 40)"/>
+                                        </svg>
+                                        <p class="text-xl font-bold text-green-600 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">${correctCount}</p>
+                                    </div>
+                                    <p class="text-sm text-gray-500 mt-2">সঠিক উত্তর</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="relative inline-block">
+                                        <svg class="w-20 h-20 mx-auto">
+                                            <circle class="text-gray-200" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40"/>
+                                            <circle class="text-red-500 score-circle" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40" 
+                                                    stroke-dasharray="${2 * Math.PI * 34}" stroke-dashoffset="${2 * Math.PI * 34 * (1 - wrongCount/totalQuestions)}"
+                                                    transform="rotate(-90 40 40)"/>
+                                        </svg>
+                                        <p class="text-xl font-bold text-red-600 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">${wrongCount}</p>
+                                    </div>
+                                    <p class="text-sm text-gray-500 mt-2">ভুল উত্তর</p>
+                                </div>
+                                <div class="text-center">
+                                    <div class="relative inline-block">
+                                        <svg class="w-20 h-20 mx-auto">
+                                            <circle class="text-gray-200" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40"/>
+                                            <circle class="text-yellow-500 score-circle" stroke-width="8" stroke="currentColor" fill="transparent" r="34" cx="40" cy="40" 
+                                                    stroke-dasharray="${2 * Math.PI * 34}" stroke-dashoffset="${2 * Math.PI * 34 * (1 - unansweredCount/totalQuestions)}"
+                                                    transform="rotate(-90 40 40)"/>
+                                        </svg>
+                                        <p class="text-xl font-bold text-yellow-600 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2">${unansweredCount}</p>
+                                    </div>
+                                    <p class="text-sm text-gray-500 mt-2">উত্তর দেননি</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Exam Info -->
+                        <div class="flex flex-wrap justify-between text-sm text-gray-500 border-t pt-4">
+                            <div><i class="fas fa-clock mr-1"></i> সময় নিয়েছেন: ${Math.floor(attempt.time_taken_seconds / 60)} মিনিট ${attempt.time_taken_seconds % 60} সেকেন্ড</div>
+                            <div><i class="fas fa-calendar-alt mr-1"></i> জমা দিয়েছেন: ${new Date(attempt.submitted_at).toLocaleString()}</div>
+                            <div><i class="fas fa-flag-checkered mr-1"></i> পাসিং মার্ক: ${exam.passing_marks}%</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Answer Sheet -->
+                <div class="bg-white rounded-2xl shadow-lg overflow-hidden">
+                    <div class="bg-gradient-to-r from-gray-700 to-gray-800 px-6 py-4 text-white">
+                        <h3 class="text-xl font-semibold flex items-center">
+                            <i class="fas fa-list-alt mr-2"></i>উত্তরমালা
+                        </h3>
+                        <p class="text-gray-300 text-sm mt-1">প্রশ্ন ও উত্তর দেখুন</p>
+                    </div>
+                    <div class="p-6 space-y-4">
+                        ${questionResults.map(q => `
+                            <div class="question-card rounded-xl overflow-hidden ${q.isCorrect ? 'border-l-4 border-l-green-500' : 'border-l-4 border-l-red-500'}">
+                                <div class="p-5">
+                                    <div class="flex justify-between items-start mb-3 flex-wrap gap-2">
+                                        <div class="flex items-center gap-2">
+                                            <span class="w-8 h-8 rounded-full ${q.isCorrect ? 'bg-green-100 text-green-600' : 'bg-red-100 text-red-600'} flex items-center justify-center font-bold text-sm">
+                                                ${q.number}
+                                            </span>
+                                            <h4 class="font-semibold text-gray-800">${escapeHtml(q.question_text)}</h4>
+                                        </div>
+                                        <span class="px-3 py-1 rounded-full text-xs font-medium ${q.isCorrect ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+                                            <i class="fas ${q.isCorrect ? 'fa-check-circle' : 'fa-times-circle'} mr-1"></i>
+                                            ${q.isCorrect ? 'সঠিক' : 'ভুল'}
+                                        </span>
+                                    </div>
+                                    
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-4">
+                                        <div class="p-3 rounded-lg ${q.userAnswer === 'A' ? 'option-highlight' : 'bg-gray-50'}">
+                                            <span class="font-bold">A:</span> ${escapeHtml(q.option_a)}
+                                            ${q.userAnswer === 'A' ? '<i class="fas fa-check-circle ml-2 text-green-400"></i>' : ''}
+                                        </div>
+                                        <div class="p-3 rounded-lg ${q.userAnswer === 'B' ? 'option-highlight' : 'bg-gray-50'}">
+                                            <span class="font-bold">B:</span> ${escapeHtml(q.option_b)}
+                                            ${q.userAnswer === 'B' ? '<i class="fas fa-check-circle ml-2 text-green-400"></i>' : ''}
+                                        </div>
+                                        <div class="p-3 rounded-lg ${q.userAnswer === 'C' ? 'option-highlight' : 'bg-gray-50'}">
+                                            <span class="font-bold">C:</span> ${escapeHtml(q.option_c)}
+                                            ${q.userAnswer === 'C' ? '<i class="fas fa-check-circle ml-2 text-green-400"></i>' : ''}
+                                        </div>
+                                        <div class="p-3 rounded-lg ${q.userAnswer === 'D' ? 'option-highlight' : 'bg-gray-50'}">
+                                            <span class="font-bold">D:</span> ${escapeHtml(q.option_d)}
+                                            ${q.userAnswer === 'D' ? '<i class="fas fa-check-circle ml-2 text-green-400"></i>' : ''}
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="mt-4 pt-3 border-t border-gray-100 flex flex-wrap justify-between items-center gap-3">
+                                        <div>
+                                            <span class="text-sm text-gray-500">আপনার উত্তর:</span>
+                                            <span class="font-bold ${q.userAnswer ? (q.isCorrect ? 'text-green-600' : 'text-red-600') : 'text-yellow-600'} ml-2">
+                                                ${q.userAnswer || 'উত্তর দেননি'}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span class="text-sm text-gray-500">সঠিক উত্তর:</span>
+                                            <span class="font-bold text-green-600 ml-2">${q.correct_answer}</span>
+                                        </div>
+                                        <div>
+                                            <span class="text-sm text-gray-500">নম্বর:</span>
+                                            <span class="font-bold text-blue-600 ml-2">${q.marks}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    
+                    <!-- Action Buttons -->
+                    <div class="px-6 py-5 bg-gray-50 border-t flex flex-wrap justify-center gap-4">
+                        <button onclick="window.location.href='/student/exams'" class="btn-primary text-white px-8 py-3 rounded-xl flex items-center gap-2 shadow-md">
+                            <i class="fas fa-arrow-left"></i> অন্যান্য পরীক্ষা দেখুন
+                        </button>
+                        <button onclick="window.print()" class="print-btn bg-gray-700 text-white px-8 py-3 rounded-xl flex items-center gap-2 shadow-md hover:bg-gray-800 transition">
+                            <i class="fas fa-print"></i> প্রিন্ট করুন
+                        </button>
+                        <button onclick="shareResult()" class="bg-green-600 text-white px-8 py-3 rounded-xl flex items-center gap-2 shadow-md hover:bg-green-700 transition">
+                            <i class="fas fa-share-alt"></i> শেয়ার করুন
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('resultsContainer').innerHTML = html;
+            
+            // Animate score circles
+            setTimeout(() => {
+                document.querySelectorAll('.score-circle').forEach(circle => {
+                    circle.style.transition = 'stroke-dashoffset 1.5s ease';
+                });
+            }, 100);
+            
+        } catch(e) {
+            document.getElementById('resultsContainer').innerHTML = `
+                <div class="bg-white rounded-2xl shadow-lg p-12 text-center">
+                    <i class="fas fa-exclamation-triangle text-red-500 text-5xl mb-4"></i>
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">ফলাফল পাওয়া যায়নি</h3>
+                    <p class="text-gray-500">${e.message || 'আপনি এই পরীক্ষা এখনও দেননি বা ফলাফল প্রস্তুত হয়নি।'}</p>
+                    <button onclick="window.location.href='/student/exams'" class="mt-6 btn-primary text-white px-6 py-2 rounded-xl">
+                        পরীক্ষায় ফিরে যান
+                    </button>
+                </div>
+            `;
+        }
+    }
+    
+    function shareResult() {
+        const url = window.location.href;
+        if (navigator.share) {
+            navigator.share({
+                title: 'পরীক্ষার ফলাফল - Home of Chemistry',
+                text: 'আমার পরীক্ষার ফলাফল দেখুন',
+                url: url
+            }).catch(() => {});
+        } else {
+            navigator.clipboard.writeText(url);
+            showToast('লিংক কপি করা হয়েছে!', 'success');
+        }
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    loadResults();
+</script>
+{% endblock %}

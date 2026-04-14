@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <title>ইনভয়েস - Home of Chemistry</title>
+    <style>
+        @page { size: A4; margin: 10mm; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'SolaimanLipi', 'Siyam Rupali', 'Noto Sans Bengali', Arial, sans-serif;
+            background: #e8ecf1;
+            margin: 0;
+            padding: 10px;
+            color: #333;
+        }
+        .invoice {
+            background: #fff;
+            border: 1px solid #cce0f5;
+            padding: 20px;
+            max-width: 100%;
+            margin: 0 auto;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 3px solid #1e3c72;
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+        }
+        .logo { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; }
+        .title { font-size: 24px; font-weight: bold; color: #1e3c72; }
+        .title span { display: block; font-size: 12px; font-weight: normal; color: #555; margin-top: 3px; }
+        .section {
+            border: 1px solid #aacbe4;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 15px;
+            background: #f9fcff;
+        }
+        .section h2 {
+            margin: 0 0 12px 0;
+            font-size: 16px;
+            background: #1e3c72;
+            color: white;
+            padding: 6px 14px;
+            display: inline-block;
+            border-radius: 6px;
+        }
+        .info p { margin: 8px 0; font-size: 13px; line-height: 1.5; }
+        .info strong { display: inline-block; width: 130px; }
+        .signature { margin-top: 25px; text-align: right; }
+        .signature-line { border-top: 1px solid #333; width: 200px; margin-left: auto; padding-top: 6px; text-align: center; font-size: 12px; }
+        .cut-line { text-align: center; margin: 12px 0; color: #999; letter-spacing: 2px; font-size: 11px; }
+        .print-btn { text-align: center; margin-top: 15px; }
+        .print-btn button {
+            padding: 10px 25px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .print-btn button:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(30,60,114,0.3); }
+        @media print {
+            body { background: white; padding: 0; }
+            .print-btn { display: none; }
+            .invoice { box-shadow: none; padding: 10px; }
+            .section { break-inside: avoid; page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body>
+    <div class="invoice" id="invoice">
+        <!-- Student Copy -->
+        <div class="header">
+            <img src="{{ logo_url }}" alt="Logo" class="logo">
+            <div class="title">Home of Chemistry<span>By Zahangir Sir</span></div>
+        </div>
+        <div class="section">
+            <center><h2>শিক্ষার্থীর কপি</h2></center>
+            <div class="info">
+                <p><strong>শিক্ষার্থীর নাম:</strong> {{ student_name }}</p>
+                <p><strong>আইডি:</strong> {{ student_id }}</p>
+                <p><strong>শ্রেণি:</strong> {{ student_class }}ম</p>
+                <p><strong>মাস:</strong> {{ month_name }} {{ year }}</p>
+                <p><strong>টাকার পরিমাণ:</strong> ৳{{ amount }}</p>
+                <p><strong>মোবাইল নম্বর:</strong> {{ contact }}</p>
+                <p><strong>পেমেন্ট তারিখ:</strong> {{ payment_date }}</p>
+            </div>
+            <div class="signature"><div class="signature-line">শিক্ষকের স্বাক্ষর</div></div>
+        </div>
+        
+        <div class="cut-line">- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -</div>
+        
+        <!-- Teacher Copy -->
+        <div class="header">
+            <img src="{{ logo_url }}" alt="Logo" class="logo">
+            <div class="title">Home of Chemistry<span>By Zahangir Sir</span></div>
+        </div>
+        <div class="section">
+            <center><h2>শিক্ষকের কপি</h2></center>
+            <div class="info">
+                <p><strong>শিক্ষার্থীর নাম:</strong> {{ student_name }}</p>
+                <p><strong>আইডি:</strong> {{ student_id }}</p>
+                <p><strong>শ্রেণি:</strong> {{ student_class }}ম</p>
+                <p><strong>মাস:</strong> {{ month_name }} {{ year }}</p>
+                <p><strong>টাকার পরিমাণ:</strong> ৳{{ amount }}</p>
+                <p><strong>মোবাইল নম্বর:</strong> {{ contact }}</p>
+                <p><strong>পেমেন্ট তারিখ:</strong> {{ payment_date }}</p>
+            </div>
+            <div class="signature"><div class="signature-line">শিক্ষকের স্বাক্ষর</div></div>
+        </div>
+    </div>
+    <div class="print-btn"><button onclick="window.print()"><i class="fas fa-print"></i> প্রিন্ট করুন</button></div>
+</body>
+</html>

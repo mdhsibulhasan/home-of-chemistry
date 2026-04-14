@@ -1,0 +1,341 @@
+{% extends "base.html" %}
+{% block title %}ক্লাস রুটিন ব্যবস্থাপনা - Home of Chemistry{% endblock %}
+{% block page_title %}ক্লাস রুটিন ব্যবস্থাপনা{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Default Year Setting Section -->
+    <div class="bg-gradient-to-r from-amber-50 to-yellow-50 rounded-2xl shadow-sm p-5 border border-amber-200">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-calendar-star text-2xl text-amber-600"></i>
+                <div>
+                    <h3 class="font-semibold text-gray-800">ডিফল্ট একাডেমিক বছর সেট করুন</h3>
+                    <p class="text-sm text-gray-600">এটি ওয়েবসাইটের সকল পৃষ্ঠায় দেখানো বছর নির্ধারণ করবে</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="bg-white rounded-xl px-4 py-2 shadow-sm">
+                    <i class="fas fa-calendar-week text-gray-500 mr-2"></i>
+                    <select id="defaultYearSelect" class="border-0 bg-transparent focus:outline-none font-medium">
+                        <option value="2023">২০২৩</option>
+                        <option value="2024">২০২৪</option>
+                        <option value="2025">২০২৫</option>
+                        <option value="2026">২০২৬</option>
+                        <option value="2027">২০২৭</option>
+                        <option value="2028">২০২৮</option>
+                    </select>
+                </div>
+                <button onclick="setDefaultYear()" class="bg-blue-600 text-white px-5 py-2 rounded-xl hover:bg-blue-700 transition shadow-sm">
+                    <i class="fas fa-save mr-2"></i>ডিফল্ট বছর সংরক্ষণ
+                </button>
+                <div class="bg-green-100 text-green-700 px-4 py-2 rounded-full text-sm font-semibold" id="defaultYearBadge">
+                    <i class="fas fa-calendar-check mr-1"></i> বর্তমান: ২০২৫
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Year Filter Panel -->
+    <div class="bg-white rounded-2xl shadow-sm p-5 border border-gray-100">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-filter text-2xl text-blue-600"></i>
+                <div>
+                    <h3 class="font-semibold text-gray-800">রুটিন ফিল্টার</h3>
+                    <p class="text-sm text-gray-500">যে বছরের রুটিন দেখতে চান সেটি নির্বাচন করুন</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="bg-gray-50 rounded-xl px-4 py-2">
+                    <i class="fas fa-calendar-week text-gray-500 mr-2"></i>
+                    <select id="academicYearSelect" class="border-0 bg-transparent focus:outline-none font-medium">
+                        <option value="2023">২০২৩</option>
+                        <option value="2024">২০২৪</option>
+                        <option value="2025" selected>২০২৫</option>
+                        <option value="2026">২০২৬</option>
+                        <option value="2027">২০২৭</option>
+                        <option value="2028">২০২৮</option>
+                    </select>
+                </div>
+                <button onclick="filterByYear()" class="bg-blue-600 text-white px-5 py-2 rounded-xl hover:bg-blue-700 transition">
+                    <i class="fas fa-filter mr-2"></i>রুটিন ফিল্টার করুন
+                </button>
+                <div class="bg-blue-100 text-blue-700 px-4 py-2 rounded-full text-sm font-semibold" id="currentYearBadge">
+                    <i class="fas fa-calendar-check mr-1"></i> বর্তমান: ২০২৫
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mb-6">
+        <button onclick="showAddModal()" class="btn-primary text-white px-5 py-2.5 rounded-xl shadow-md hover:shadow-lg transition">
+            <i class="fas fa-plus mr-2"></i>নতুন সময়সূচী যোগ
+        </button>
+    </div>
+    
+    <div id="scheduleContainer" class="space-y-6">
+        <div class="text-center py-12"><i class="fas fa-spinner fa-spin text-4xl text-blue-500"></i><p class="mt-2">লোড হচ্ছে...</p></div>
+    </div>
+</div>
+
+<!-- Schedule Modal -->
+<div id="scheduleModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h3 class="text-xl font-semibold" id="modalTitle">নতুন সময়সূচী যোগ</h3>
+            <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+        </div>
+        <form id="scheduleForm">
+            <input type="hidden" id="scheduleId">
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">শ্রেণি</label>
+                <select id="class_name" required class="w-full border rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-blue-500">
+                    <option value="8">৮ম শ্রেণি</option>
+                    <option value="9">৯ম শ্রেণি</option>
+                    <option value="10">১০ম শ্রেণি</option>
+                    <option value="11">১১শ শ্রেণি</option>
+                    <option value="12">১২শ শ্রেণি</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">দিন</label>
+                <input type="text" id="days" required placeholder="যেমন: শনিবার, সোমবার, বুধবার" class="w-full border rounded-xl px-4 py-2.5">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">সময়</label>
+                <input type="text" id="time_slot" required placeholder="যেমন: সকাল ১০-১১টা" class="w-full border rounded-xl px-4 py-2.5">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">বিষয়</label>
+                <input type="text" id="subject" required class="w-full border rounded-xl px-4 py-2.5">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">শিক্ষক</label>
+                <input type="text" id="teacher" required class="w-full border rounded-xl px-4 py-2.5">
+            </div>
+            <div class="mb-4">
+                <label class="block text-sm font-medium mb-2">একাডেমিক বছর</label>
+                <select id="academic_year" required class="w-full border rounded-xl px-4 py-2.5">
+                    <option value="2023">২০২৩</option>
+                    <option value="2024">২০২৪</option>
+                    <option value="2025" selected>২০২৫</option>
+                    <option value="2026">২০২৬</option>
+                    <option value="2027">২০২৭</option>
+                    <option value="2028">২০২৮</option>
+                </select>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeModal()" class="px-4 py-2 border rounded-xl hover:bg-gray-50">বাতিল</button>
+                <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700">সংরক্ষণ</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    let currentFilterYear = localStorage.getItem('adminScheduleFilterYear') || '2025';
+    let defaultYear = localStorage.getItem('currentScheduleYear') || '2025';
+    
+    // Load academic year from server
+    async function loadAcademicYear() {
+        try {
+            const response = await fetch('/api/settings/academic-year');
+            const data = await response.json();
+            if (data.academic_year) {
+                defaultYear = data.academic_year;
+                localStorage.setItem('currentScheduleYear', defaultYear);
+                document.getElementById('defaultYearSelect').value = defaultYear;
+                document.getElementById('defaultYearBadge').innerHTML = '<i class="fas fa-calendar-check mr-1"></i> বর্তমান: ' + defaultYear;
+            }
+        } catch(e) {
+            console.error('Error loading academic year:', e);
+        }
+    }
+    
+    document.getElementById('academicYearSelect').value = currentFilterYear;
+    document.getElementById('currentYearBadge').innerHTML = '<i class="fas fa-calendar-check mr-1"></i> বর্তমান: ' + currentFilterYear;
+    
+    function setDefaultYear() {
+        var newDefaultYear = document.getElementById('defaultYearSelect').value;
+        localStorage.setItem('currentScheduleYear', newDefaultYear);
+        document.getElementById('defaultYearBadge').innerHTML = '<i class="fas fa-calendar-check mr-1"></i> বর্তমান: ' + newDefaultYear;
+        
+        // Save to server
+        fetch('/api/settings/academic-year', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ academic_year: newDefaultYear })
+        }).then(response => response.json()).then(data => {
+            if (data.success) {
+                showToast('ডিফল্ট বছর ' + newDefaultYear + ' এ সেট করা হয়েছে', 'success');
+                // Broadcast to other tabs/windows
+                localStorage.setItem('scheduleYearChange', Date.now().toString());
+                // Also update the filter select to match default year
+                document.getElementById('academicYearSelect').value = newDefaultYear;
+                currentFilterYear = newDefaultYear;
+                filterByYear();
+            }
+        }).catch(() => {
+            showToast('সার্ভারে সংরক্ষণ করতে সমস্যা', 'error');
+        });
+    }
+    
+    function filterByYear() {
+        currentFilterYear = document.getElementById('academicYearSelect').value;
+        localStorage.setItem('adminScheduleFilterYear', currentFilterYear);
+        document.getElementById('currentYearBadge').innerHTML = '<i class="fas fa-calendar-check mr-1"></i> বর্তমান: ' + currentFilterYear;
+        loadSchedule();
+        showToast(currentFilterYear + ' সালের রুটিন লোড করা হচ্ছে', 'success');
+    }
+    
+    async function loadSchedule() {
+        try {
+            var response = await fetch('/api/admin/schedule');
+            var allSchedules = await response.json();
+            var filteredSchedules = [];
+            for (var i = 0; i < allSchedules.length; i++) {
+                if (allSchedules[i].academic_year === currentFilterYear) {
+                    filteredSchedules.push(allSchedules[i]);
+                }
+            }
+            renderSchedule(filteredSchedules);
+        } catch(e) { 
+            showToast('লোড করতে সমস্যা', 'error'); 
+        }
+    }
+    
+    function renderSchedule(schedules) {
+        var container = document.getElementById('scheduleContainer');
+        if (!schedules.length) { 
+            container.innerHTML = '<div class="text-center py-12 text-gray-500 bg-white rounded-2xl shadow-sm">' + currentFilterYear + ' সালের জন্য কোনো সময়সূচী নেই</div>'; 
+            return; 
+        }
+        
+        var grouped = {};
+        for (var i = 0; i < schedules.length; i++) {
+            var s = schedules[i];
+            if (!grouped[s.class_name]) grouped[s.class_name] = [];
+            grouped[s.class_name].push(s);
+        }
+        
+        var classNames = { '8': '৮ম শ্রেণি', '9': '৯ম শ্রেণি', '10': '১০ম শ্রেণি', '11': '১১শ শ্রেণি', '12': '১২শ শ্রেণি' };
+        var sortedClasses = Object.keys(grouped).sort(function(a, b) { return Number(a) - Number(b); });
+        
+        var html = '';
+        for (var c = 0; c < sortedClasses.length; c++) {
+            var classNum = sortedClasses[c];
+            html += '<div class="bg-white rounded-2xl shadow-sm overflow-hidden mb-6">';
+            html += '<div class="px-6 py-4 bg-gradient-to-r from-blue-600 to-blue-700 text-white"><h3 class="text-lg font-semibold">' + classNames[classNum] + ' (' + currentFilterYear + ')</h3></div>';
+            html += '<div class="divide-y divide-gray-100">';
+            
+            for (var s = 0; s < grouped[classNum].length; s++) {
+                var schedule = grouped[classNum][s];
+                html += '<div class="p-4 flex justify-between items-center hover:bg-gray-50 transition">';
+                html += '<div class="flex-1"><p class="font-semibold text-gray-800">' + escapeHtml(schedule.days) + '</p>';
+                html += '<p class="text-sm text-gray-600">' + escapeHtml(schedule.time_slot) + ' | ' + escapeHtml(schedule.subject) + ' | ' + escapeHtml(schedule.teacher) + '</p></div>';
+                html += '<div class="flex gap-2">';
+                html += '<button onclick="editSchedule(' + schedule.id + ', \'' + schedule.class_name + '\', \'' + escapeHtml(schedule.days) + '\', \'' + escapeHtml(schedule.time_slot) + '\', \'' + escapeHtml(schedule.subject) + '\', \'' + escapeHtml(schedule.teacher) + '\', \'' + (schedule.academic_year || '2025') + '\')" class="text-blue-600 hover:text-blue-800 p-2"><i class="fas fa-edit"></i></button>';
+                html += '<button onclick="deleteSchedule(' + schedule.id + ')" class="text-red-600 hover:text-red-800 p-2"><i class="fas fa-trash"></i></button>';
+                html += '</div></div>';
+            }
+            html += '</div></div>';
+        }
+        container.innerHTML = html;
+    }
+
+    function showAddModal() { 
+        document.getElementById('modalTitle').textContent = 'নতুন সময়সূচী যোগ'; 
+        document.getElementById('scheduleId').value = ''; 
+        document.getElementById('scheduleForm').reset(); 
+        document.getElementById('academic_year').value = currentFilterYear;
+        document.getElementById('scheduleModal').classList.remove('hidden');
+        document.getElementById('scheduleModal').classList.add('flex');
+    }
+    
+    function closeModal() { 
+        document.getElementById('scheduleModal').classList.add('hidden');
+        document.getElementById('scheduleModal').classList.remove('flex');
+    }
+    
+    function editSchedule(id, className, days, timeSlot, subject, teacher, academicYear) {
+        document.getElementById('modalTitle').textContent = 'সময়সূচী সম্পাদনা';
+        document.getElementById('scheduleId').value = id;
+        document.getElementById('class_name').value = className;
+        document.getElementById('days').value = days;
+        document.getElementById('time_slot').value = timeSlot;
+        document.getElementById('subject').value = subject;
+        document.getElementById('teacher').value = teacher;
+        document.getElementById('academic_year').value = academicYear;
+        document.getElementById('scheduleModal').classList.remove('hidden');
+        document.getElementById('scheduleModal').classList.add('flex');
+    }
+
+    document.getElementById('scheduleForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        var id = document.getElementById('scheduleId').value;
+        var data = {
+            class_name: document.getElementById('class_name').value,
+            days: document.getElementById('days').value,
+            time_slot: document.getElementById('time_slot').value,
+            subject: document.getElementById('subject').value,
+            teacher: document.getElementById('teacher').value,
+            academic_year: document.getElementById('academic_year').value
+        };
+        var url = id ? '/api/admin/schedule/' + id : '/api/admin/schedule';
+        var method = id ? 'PUT' : 'POST';
+        var response = await fetch(url, { 
+            method: method, 
+            headers: { 'Content-Type': 'application/json' }, 
+            body: JSON.stringify(data) 
+        });
+        var result = await response.json();
+        if (result.success) { 
+            showToast(id ? 'আপডেট হয়েছে' : 'যোগ করা হয়েছে', 'success'); 
+            closeModal(); 
+            loadSchedule(); 
+        } else { 
+            showToast('ত্রুটি', 'error'); 
+        }
+    });
+
+    async function deleteSchedule(id) { 
+        if (!confirm('মুছতে চান?')) return; 
+        var response = await fetch('/api/admin/schedule/' + id, { method: 'DELETE' }); 
+        var result = await response.json(); 
+        if (result.success) { 
+            showToast('মুছে ফেলা হয়েছে', 'success'); 
+            loadSchedule(); 
+        } else { 
+            showToast('ত্রুটি', 'error'); 
+        } 
+    }
+    
+    function escapeHtml(text) { 
+        if (!text) return '';
+        var div = document.createElement('div'); 
+        div.textContent = text; 
+        return div.innerHTML; 
+    }
+    
+    // Listen for storage events from other tabs
+    window.addEventListener('storage', function(e) {
+        if (e.key === 'scheduleYearChange') {
+            // Reload default year from server
+            loadAcademicYear().then(() => {
+                defaultYear = localStorage.getItem('currentScheduleYear') || '2025';
+                document.getElementById('defaultYearSelect').value = defaultYear;
+                document.getElementById('defaultYearBadge').innerHTML = '<i class="fas fa-calendar-check mr-1"></i> বর্তমান: ' + defaultYear;
+                if (currentFilterYear === defaultYear) {
+                    loadSchedule();
+                }
+            });
+        }
+    });
+    
+    // Initialize
+    loadAcademicYear().then(() => {
+        loadSchedule();
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+{% block title %}{{ 'ফি ব্যবস্থাপনা' if is_admin else 'আমার ফি' }} - Home of Chemistry{% endblock %}
+{% block page_title %}{{ 'ফি ব্যবস্থাপনা' if is_admin else 'আমার ফি' }}{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    {% if is_admin %}
+    <!-- Admin View -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl shadow-md p-6 card-hover border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div><p class="text-gray-500 text-sm font-medium">মোট বাকি</p><p class="text-3xl font-bold text-red-600" id="totalDue">৳0</p></div>
+                <div class="w-14 h-14 bg-red-100 rounded-2xl flex items-center justify-center"><i class="fas fa-money-bill-wave text-red-600 text-2xl"></i></div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-md p-6 card-hover border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div><p class="text-gray-500 text-sm font-medium">মোট আদায়</p><p class="text-3xl font-bold text-green-600" id="totalCollected">৳0</p></div>
+                <div class="w-14 h-14 bg-green-100 rounded-2xl flex items-center justify-center"><i class="fas fa-wallet text-green-600 text-2xl"></i></div>
+            </div>
+        </div>
+        <div class="bg-white rounded-2xl shadow-md p-6 card-hover border border-gray-100">
+            <div class="flex items-center justify-between">
+                <div><p class="text-gray-500 text-sm font-medium">আদায়ের হার</p><p class="text-3xl font-bold text-blue-600" id="collectionRate">0%</p></div>
+                <div class="w-14 h-14 bg-blue-100 rounded-2xl flex items-center justify-center"><i class="fas fa-chart-line text-blue-600 text-2xl"></i></div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Filters -->
+    <div class="bg-white rounded-2xl shadow-md p-6 border border-gray-100">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+            <div><label class="block text-sm font-medium text-gray-700 mb-2">বছর</label><select id="yearFilter" class="w-full border border-gray-200 rounded-xl px-4 py-2.5"><option value="2026">২০২৬</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-2">শ্রেণি</label><select id="classFilter" class="w-full border border-gray-200 rounded-xl px-4 py-2.5"><option value="all">সব শ্রেণি</option><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-2">মাস</label><select id="monthFilter" class="w-full border border-gray-200 rounded-xl px-4 py-2.5"><option value="">সব মাস</option><option value="1">জানুয়ারি</option><option value="2">ফেব্রুয়ারি</option><option value="3">মার্চ</option><option value="4">এপ্রিল</option><option value="5">মে</option><option value="6">জুন</option><option value="7">জুলাই</option><option value="8">আগস্ট</option><option value="9">সেপ্টেম্বর</option><option value="10">অক্টোবর</option><option value="11">নভেম্বর</option><option value="12">ডিসেম্বর</option></select></div>
+            <div><label class="block text-sm font-medium text-gray-700 mb-2">স্ট্যাটাস</label><select id="statusFilter" class="w-full border border-gray-200 rounded-xl px-4 py-2.5"><option value="all">সব</option><option value="paid">পরিশোধিত</option><option value="unpaid">বাকি</option></select></div>
+            <div class="flex gap-2"><button onclick="loadFeesData()" class="flex-1 btn-primary text-white px-4 py-2.5 rounded-xl"><i class="fas fa-search mr-1"></i>খুঁজুন</button><button onclick="downloadReport()" class="flex-1 bg-green-600 text-white px-4 py-2.5 rounded-xl"><i class="fas fa-download mr-1"></i>রিপোর্ট</button></div>
+        </div>
+    </div>
+    
+    <!-- Fees Table -->
+    <div class="bg-white rounded-2xl shadow-md overflow-hidden border border-gray-100">
+        <div class="px-6 py-4 border-b bg-gray-50"><h3 class="text-lg font-semibold text-gray-800">ফি রেকর্ড</h3></div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[900px]">
+                <thead class="bg-gray-50">
+                    <tr><th class="px-6 py-3 text-left">আইডি</th><th class="px-6 py-3 text-left">নাম</th><th class="px-6 py-3 text-left">শ্রেণি</th><th class="px-6 py-3 text-left">মাস</th><th class="px-6 py-3 text-left">পরিমাণ</th><th class="px-6 py-3 text-left">স্ট্যাটাস</th><th class="px-6 py-3 text-left">অ্যাকশন</th></tr></thead>
+                <tbody id="feesTableBody" class="divide-y"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+    async function loadFeesData() {
+        showLoading('ফি তথ্য লোড হচ্ছে...');
+        var year = document.getElementById('yearFilter').value;
+        var month = document.getElementById('monthFilter').value;
+        var status = document.getElementById('statusFilter').value;
+        var classFilter = document.getElementById('classFilter').value;
+        var response = await fetch('/api/fees/students?month=' + month + '&year=' + year + '&status=' + status + '&class=' + classFilter);
+        var records = await response.json();
+        renderTable(records);
+        updateStats(records);
+        hideLoading();
+    }
+    
+    function renderTable(records) {
+        var tbody = document.getElementById('feesTableBody');
+        if (!records.length) {
+            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-12">কোনো রেকর্ড নেই<\/td><\/tr>';
+            return;
+        }
+        records.sort(function(a, b) {
+            var numA = parseInt(a.student_id);
+            var numB = parseInt(b.student_id);
+            return numA - numB;
+        });
+        var html = '';
+        for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            html += '<tr class="hover:bg-gray-50">';
+            html += '<td class="px-6 py-4">' + r.student_id + '<\/td>';
+            html += '<td class="px-6 py-4 font-medium">' + escapeHtml(r.name) + '<\/td>';
+            html += '<td class="px-6 py-4">' + r.class + 'ম<\/td>';
+            html += '<td class="px-6 py-4">' + r.month_name + '<\/td>';
+            html += '<td class="px-6 py-4">৳' + r.amount + '<\/td>';
+            html += '<td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs ' + (r.status === 'paid' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700') + '">' + (r.status === 'paid' ? 'পরিশোধিত' : 'বাকি') + '<\/span><\/td>';
+            html += '<td class="px-6 py-4"><button onclick="updateFeeStatus(\'' + r.student_id + '\', ' + r.month + ', ' + r.year + ', ' + r.amount + ', \'' + r.status + '\')" class="px-4 py-2 rounded-xl text-sm ' + (r.status === 'paid' ? 'bg-red-500 text-white' : 'bg-green-500 text-white') + '">' + (r.status === 'paid' ? 'বাতিল' : 'পরিশোধ') + '<\/button><\/td>';
+            html += '<\/tr>';
+        }
+        tbody.innerHTML = html;
+    }
+    
+    async function updateFeeStatus(studentId, month, year, amount, currentStatus) {
+        var newStatus = currentStatus === 'paid' ? 'unpaid' : 'paid';
+        var actionText = currentStatus === 'paid' ? 'বাতিল' : 'পরিশোধিত';
+        if (!confirm('আপনি কি ' + actionText + ' করতে চান?')) return;
+        showLoading('আপডেট হচ্ছে...');
+        var response = await fetch('/api/student/' + studentId + '/fee', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                student_id: studentId,
+                month: month,
+                year: year,
+                amount: amount,
+                status: newStatus,
+                remarks: (newStatus === 'paid' ? 'পরিশোধিত' : 'বাতিল') + ' করা হয়েছে'
+            })
+        });
+        var result = await response.json();
+        hideLoading();
+        if (result.success) {
+            showToast('ফি ' + actionText + ' হয়েছে!', 'success');
+            loadFeesData();
+        } else {
+            showToast('ত্রুটি হয়েছে', 'error');
+        }
+    }
+    
+    function updateStats(records) {
+        var totalDue = 0;
+        var totalCollected = 0;
+        for (var i = 0; i < records.length; i++) {
+            if (records[i].status === 'unpaid') totalDue += records[i].amount;
+            else totalCollected += records[i].amount;
+        }
+        var total = totalDue + totalCollected;
+        var collectionRate = total > 0 ? ((totalCollected / total) * 100).toFixed(1) : 0;
+        document.getElementById('totalDue').innerHTML = '৳' + totalDue.toLocaleString();
+        document.getElementById('totalCollected').innerHTML = '৳' + totalCollected.toLocaleString();
+        document.getElementById('collectionRate').innerHTML = collectionRate + '%';
+    }
+    
+    async function downloadReport() {
+        var month = document.getElementById('monthFilter').value;
+        var year = document.getElementById('yearFilter').value;
+        var status = document.getElementById('statusFilter').value;
+        var classFilter = document.getElementById('classFilter').value;
+        if (!month) {
+            showToast('মাস নির্বাচন করুন', 'warning');
+            return;
+        }
+        showLoading('রিপোর্ট তৈরি হচ্ছে...');
+        window.open('/api/fees/report?month=' + month + '&year=' + year + '&status=' + status + '&class=' + classFilter + '&format=excel', '_blank');
+        setTimeout(function() { hideLoading(); }, 2000);
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    loadFeesData();
+    </script>
+    
+    {% else %}
+    <!-- Student View -->
+    <div class="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-8 text-white shadow-xl">
+        <div class="flex justify-between flex-wrap gap-4">
+            <div>
+                <h2 class="text-3xl font-bold" id="studentName">লোড হচ্ছে...</h2>
+                <p class="text-blue-100 mt-1" id="studentClass"></p>
+            </div>
+            <div class="text-right">
+                <p class="text-sm opacity-90">মোট স্ট্যাটাস</p>
+                <div class="flex gap-6 mt-2">
+                    <div>
+                        <p class="text-3xl font-bold text-green-300" id="studentTotalPaid">৳0</p>
+                        <p class="text-xs opacity-80">পরিশোধিত</p>
+                    </div>
+                    <div>
+                        <p class="text-3xl font-bold text-yellow-300" id="studentTotalDue">৳0</p>
+                        <p class="text-xs opacity-80">বাকি</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-2xl shadow-md overflow-hidden">
+        <div class="px-6 py-4 border-b bg-gray-50">
+            <h3 class="text-lg font-semibold text-gray-800">মাসিক ফি রেকর্ড (জানুয়ারি-ডিসেম্বর)</h3>
+            <p class="text-sm text-gray-500 mt-1">একাডেমিক বছর ২০২৬</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full min-w-[700px]">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">মাস</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">বছর</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">পরিমাণ</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">স্ট্যাটাস</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">ইনভয়েস</th>
+                    </tr>
+                </thead>
+                <tbody id="studentFeesTableBody" class="divide-y divide-gray-100">
+                    <tr><td colspan="5" class="text-center py-8 text-gray-500"><i class="fas fa-spinner fa-spin mr-2"></i>লোড হচ্ছে...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+    var studentId = '{{ session.get("student_id") }}';
+    
+    async function loadStudentFees() {
+        try {
+            showLoading('ফি তথ্য লোড হচ্ছে...');
+            var response = await fetch('/api/student/fees');
+            var data = await response.json();
+            
+            console.log('Student fees data:', data);
+            
+            if (data.error) { 
+                showToast(data.error, 'error'); 
+                hideLoading(); 
+                return; 
+            }
+            
+            // Update student info
+            var studentNameEl = document.getElementById('studentName');
+            var studentClassEl = document.getElementById('studentClass');
+            var totalPaidEl = document.getElementById('studentTotalPaid');
+            var totalDueEl = document.getElementById('studentTotalDue');
+            
+            if (studentNameEl) studentNameEl.textContent = data.student_name || 'ছাত্র';
+            if (studentClassEl) studentClassEl.textContent = data.student_class ? data.student_class + 'ম শ্রেণি' : '';
+            if (totalPaidEl) totalPaidEl.innerHTML = '৳' + (data.total_paid || 0).toLocaleString();
+            if (totalDueEl) totalDueEl.innerHTML = '৳' + (data.total_due || 0).toLocaleString();
+            
+            // Render fees table
+            var tbody = document.getElementById('studentFeesTableBody');
+            if (!tbody) return;
+            
+            var records = data.records || [];
+            
+            if (records.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-gray-500">কোনো ফি রেকর্ড নেই</td></tr>';
+                hideLoading();
+                return;
+            }
+            
+            // Sort by month
+            records.sort(function(a, b) { return a.month - b.month; });
+            
+            var html = '';
+            for (var i = 0; i < records.length; i++) {
+                var r = records[i];
+                var statusClass = (r.status === 'paid') ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700';
+                var statusText = (r.status === 'paid') ? 'পরিশোধিত' : 'বাকি';
+                
+                html += '<tr class="hover:bg-gray-50 transition">';
+                html += '<td class="px-6 py-4 font-medium">' + escapeHtml(r.month_name) + '<\/td>';
+                html += '<td class="px-6 py-4">' + r.year + '<\/td>';
+                html += '<td class="px-6 py-4 font-semibold">৳' + r.amount + '<\/td>';
+                html += '<td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-medium ' + statusClass + '">' + statusText + '<\/span><\/td>';
+                html += '<td class="px-6 py-4">';
+                if (r.status === 'paid') {
+                    html += '<button onclick="downloadInvoice(\'' + studentId + '\', ' + r.month + ', ' + r.year + ')" class="px-4 py-2 rounded-xl text-sm font-medium bg-blue-500 text-white hover:bg-blue-600 transition-all shadow-sm"><i class="fas fa-download mr-1"></i> ইনভয়েস<\/button>';
+                } else {
+                    html += '<span class="text-gray-400">-</span>';
+                }
+                html += '<\/td><\/tr>';
+            }
+            tbody.innerHTML = html;
+            hideLoading();
+            
+        } catch(e) {
+            hideLoading();
+            console.error('Error loading student fees:', e);
+            var tbody = document.getElementById('studentFeesTableBody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-12 text-red-500">ফি লোড করতে সমস্যা হয়েছে</td></tr>';
+            }
+            showToast('ফি লোড করতে সমস্যা', 'error');
+        }
+    }
+    
+    function downloadInvoice(studentId, month, year) {
+        window.open('/api/invoice/' + studentId + '/' + month + '/' + year, '_blank');
+    }
+    
+    function escapeHtml(text) {
+        if (!text) return '';
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+    
+    // Load fees when page loads
+    document.addEventListener('DOMContentLoaded', function() {
+        loadStudentFees();
+    });
+    
+    // Also try to load immediately
+    loadStudentFees();
+    </script>
+    {% endif %}
+</div>
+{% endblock %}

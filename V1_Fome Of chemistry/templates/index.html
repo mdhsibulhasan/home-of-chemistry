@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home of Chemistry - রসায়ন শিক্ষা প্রতিষ্ঠান</title>
+    <meta name="description" content="বাংলাদেশের সেরা রসায়ন শিক্ষা প্রতিষ্ঠান। অভিজ্ঞ শিক্ষক, আধুনিক পদ্ধতি এবং সফল ফলাফলের গ্যারান্টি।">
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: white; }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .gradient-text { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .btn-outline { border: 2px solid #1e3c72; color: #1e3c72; background: transparent; border-radius: 12px; transition: all 0.3s; }
+        .btn-outline:hover { background: #1e3c72; color: white; transform: translateY(-2px); }
+        .feature-card, .class-card { transition: all 0.3s; background: white; border-radius: 20px; padding: 1.5rem; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .feature-card:hover, .class-card:hover { transform: translateY(-8px); box-shadow: 0 20px 35px -12px rgba(0,0,0,0.15); }
+        .feature-icon { width: 70px; height: 70px; background: rgba(30,60,114,0.1); border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto; }
+        .feature-icon i { font-size: 2rem; color: #1e3c72; }
+        .animate-on-scroll { opacity: 0; transform: translateY(30px); transition: all 0.6s ease-out; }
+        .animate-on-scroll.animate-visible { opacity: 1; transform: translateY(0); }
+        .delay-1 { transition-delay: 0.1s; } .delay-2 { transition-delay: 0.2s; } .delay-3 { transition-delay: 0.3s; }
+        .navbar { background: white; box-shadow: 0 2px 15px rgba(0,0,0,0.08); position: sticky; top: 0; z-index: 50; }
+        .hero-section { background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%); }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background: white; border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; border-left: 4px solid; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 group">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-11 w-auto rounded-full transition-transform group-hover:scale-105">
+                    <span class="text-xl font-bold gradient-text">Home of Chemistry</span>
+                </a>
+                <div class="hidden md:flex items-center gap-6">
+                    <a href="{{ url_for('index') }}" class="text-blue-600 font-semibold">হোম</a>
+                    <a href="{{ url_for('schedule') }}" class="text-gray-600 hover:text-blue-600">রুটিন</a>
+                    <a href="{{ url_for('result') }}" class="text-gray-600 hover:text-blue-600">ফলাফল</a>
+                    <a href="{{ url_for('contact') }}" class="text-gray-600 hover:text-blue-600">যোগাযোগ</a>
+                    {% if session.get('student_id') or session.get('admin_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">ড্যাশবোর্ড</a>
+                    {% else %}
+                    <a href="{{ url_for('login_page') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">লগইন</a>
+                    {% endif %}
+                </div>
+                <button id="mobileMenuBtn" class="md:hidden text-gray-600"><i class="fas fa-bars text-2xl"></i></button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-t shadow-lg">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('index') }}" class="block py-2 text-blue-600 font-semibold">হোম</a>
+                <a href="{{ url_for('schedule') }}" class="block py-2 text-gray-600">রুটিন</a>
+                <a href="{{ url_for('result') }}" class="block py-2 text-gray-600">ফলাফল</a>
+                <a href="{{ url_for('contact') }}" class="block py-2 text-gray-600">যোগাযোগ</a>
+                {% if session.get('student_id') or session.get('admin_id') %}
+                <a href="{{ url_for('dashboard') }}" class="block py-2 btn-primary text-white text-center rounded-xl">ড্যাশবোর্ড</a>
+                {% else %}
+                <a href="{{ url_for('login_page') }}" class="block py-2 btn-primary text-white text-center rounded-xl">লগইন</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <section class="hero-section min-h-[85vh] flex items-center">
+        <div class="max-w-7xl mx-auto px-4 py-16">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <div>
+                    <h1 class="text-4xl md:text-5xl lg:text-6xl font-bold text-gray-800 mb-6 animate-on-scroll">Home of Chemistry</h1>
+                    <p class="text-lg text-gray-600 mb-8 animate-on-scroll delay-1">আমাদের সাথে রসায়ন শিখুন সহজ ও আনন্দদায়ক পদ্ধতিতে। এখানে পাবেন সর্বোচ্চ মানের শিক্ষা উপাদান, পরীক্ষার প্রস্তুতি এবং ফলাফল।</p>
+                    <div class="flex flex-wrap gap-4 animate-on-scroll delay-2">
+                        <a href="{{ url_for('contact') }}" class="btn-primary text-white px-6 py-3 rounded-xl inline-flex items-center gap-2"><i class="fas fa-phone"></i> যোগাযোগ করুন</a>
+                        <a href="{{ url_for('schedule') }}" class="btn-outline px-6 py-3 rounded-xl inline-flex items-center gap-2"><i class="fas fa-calendar"></i> ক্লাসের সময়</a>
+                    </div>
+                </div>
+                <div class="animate-on-scroll delay-3">
+                    <div class="bg-white rounded-2xl p-6 text-center shadow-xl">
+                        <img src="{{ url_for('static', filename='images/sir.png') }}" alt="MD. Zahangir Alam" class="w-40 h-40 rounded-full mx-auto object-cover border-4 border-white shadow-lg">
+                        <h3 class="text-xl font-bold text-gray-800 mt-4">MD. Zahangir Alam</h3>
+                        <p class="text-gray-600">বি.এস.সি অনার্স, এম.এস.সি (রসায়ন)<br>ফার্স্ট ক্লাস প্রভাষক (রসায়ন)</p>
+                        <div class="flex justify-center gap-3 mt-3">
+                            <a href="https://web.facebook.com/zahangiralam8083" target="_blank" class="w-10 h-10 bg-blue-600 text-white rounded-full flex items-center justify-center hover:bg-blue-700"><i class="fab fa-facebook-f"></i></a>
+                            <a href="https://youtube.com/@zahangirschemistry?si=TkyRbBLr0H3Fwlmm" target="_blank" class="w-10 h-10 bg-red-600 text-white rounded-full flex items-center justify-center hover:bg-red-700"><i class="fab fa-youtube"></i></a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-16 bg-white"><div class="max-w-7xl mx-auto px-4"><h2 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-12 animate-on-scroll">আমাদের বিশেষত্ব</h2><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"><div class="feature-card animate-on-scroll"><div class="feature-icon"><i class="fas fa-flask"></i></div><h3 class="text-xl font-semibold mb-2">অভিজ্ঞ শিক্ষক</h3><p class="text-gray-600">১০+ বছরের অভিজ্ঞতা সম্পন্ন দক্ষ রসায়ন শিক্ষক</p></div><div class="feature-card animate-on-scroll delay-1"><div class="feature-icon"><i class="fas fa-atom"></i></div><h3 class="text-xl font-semibold mb-2">আধুনিক পদ্ধতি</h3><p class="text-gray-600">ডিজিটাল টুলস ও ইন্টারঅ্যাক্টিভ পদ্ধতিতে শিক্ষাদান</p></div><div class="feature-card animate-on-scroll delay-2"><div class="feature-icon"><i class="fas fa-users"></i></div><h3 class="text-xl font-semibold mb-2">ছোট ব্যাচ</h3><p class="text-gray-600">প্রতিটি ছাত্রের প্রতি বিশেষ নজর দেওয়ার জন্য</p></div><div class="feature-card animate-on-scroll delay-3"><div class="feature-icon"><i class="fas fa-microscope"></i></div><h3 class="text-xl font-semibold mb-2">ব্যবহারিক ক্লাস</h3><p class="text-gray-600">তত্ত্বীয় জ্ঞানের পাশাপাশি ব্যবহারিক পরীক্ষা</p></div></div></div></section>
+
+    <section class="py-16 bg-gray-50"><div class="max-w-7xl mx-auto px-4"><h2 class="text-3xl md:text-4xl font-bold text-center text-gray-800 mb-12 animate-on-scroll">আমাদের ক্লাসসমূহ</h2><div class="grid grid-cols-1 md:grid-cols-3 gap-6"><div class="class-card animate-on-scroll"><div class="feature-icon"><i class="fas fa-microscope"></i></div><h3 class="text-xl font-semibold mb-2">অষ্টম শ্রেণী</h3><p><strong>বিষয়:</strong> সাধারণ বিজ্ঞান</p><p class="text-gray-500 text-sm mt-2">বিজ্ঞানের মৌলিক ধারণা ও রসায়নের প্রাথমিক পাঠ</p></div><div class="class-card animate-on-scroll delay-1"><div class="feature-icon"><i class="fas fa-atom"></i></div><h3 class="text-xl font-semibold mb-2">নবম-দশম শ্রেণী</h3><p><strong>বিষয়:</strong> রসায়ন</p><p class="text-gray-500 text-sm mt-2">SSC পরীক্ষার প্রস্তুতি ও মৌলিক রসায়নের গভীর জ্ঞান</p></div><div class="class-card animate-on-scroll delay-2"><div class="feature-icon"><i class="fas fa-flask"></i></div><h3 class="text-xl font-semibold mb-2">একাদশ-দ্বাদশ শ্রেণী</h3><p><strong>বিষয়:</strong> রসায়ন ১ম ও ২য় পত্র</p><p class="text-gray-500 text-sm mt-2">HSC পরীক্ষার প্রস্তুতি ও উন্নত রসায়ন শিক্ষা</p></div></div></div></section>
+
+    <footer class="gradient-bg text-white py-12 mt-8"><div class="max-w-7xl mx-auto px-4"><div class="grid grid-cols-1 md:grid-cols-3 gap-8"><div><h3 class="text-xl font-bold mb-3">Home of Chemistry</h3><p class="text-white/80 text-sm">রসায়নের জগতে আপনার সফলতার সঙ্গী।</p></div><div><h3 class="text-xl font-bold mb-3">যোগাযোগ</h3><p class="text-white/80 text-sm"><i class="fas fa-phone mr-2"></i> +৮৮০ ১৭৫১৬৭৮০৮৩</p><p class="text-white/80 text-sm mt-1"><i class="fas fa-envelope mr-2"></i> zahangirchemistry@gmail.com</p></div><div><h3 class="text-xl font-bold mb-3">দ্রুত লিংক</h3><p><a href="{{ url_for('schedule') }}" class="text-white/80 hover:text-white text-sm">ক্লাস রুটিন</a></p><p class="mt-1"><a href="{{ url_for('result') }}" class="text-white/80 hover:text-white text-sm">ফলাফল</a></p><p class="mt-1"><a href="{{ url_for('contact') }}" class="text-white/80 hover:text-white text-sm">যোগাযোগ</a></p><p class="mt-1"><a href="{{ url_for('login_page') }}" class="text-white/80 hover:text-white text-sm">লগইন</a></p></div></div><div class="border-t border-white/20 mt-6 pt-6 text-center text-white/60 text-sm"><p>&copy; 2025 Home of Chemistry. সকল অধিকার সংরক্ষিত</p></div></div></footer>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // ==================== SECURITY FEATURES ====================
+        // Disable Right Click
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+        
+        // Disable Keyboard Shortcuts for View Source
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'J') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 'u') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 's') { e.preventDefault(); return false; }
+        });
+        
+        // Detect DevTools opening
+        (function() {
+            var devtools = { open: false };
+            var threshold = 160;
+            function checkDevTools() {
+                var widthDiff = window.outerWidth - window.innerWidth;
+                var heightDiff = window.outerHeight - window.innerHeight;
+                if (widthDiff > threshold || heightDiff > threshold) {
+                    if (!devtools.open) {
+                        devtools.open = true;
+                        document.body.innerHTML = '<div style="text-align: center; padding: 50px;"><h1>🚫 অনুপ্রবেশ সনাক্ত করা হয়েছে!</h1><p>ডেভেলপার টুলস ব্যবহার করা নিষিদ্ধ।</p></div>';
+                        setTimeout(function() { window.location.href = '/'; }, 2000);
+                    }
+                } else {
+                    devtools.open = false;
+                }
+            }
+            setInterval(checkDevTools, 1000);
+        })();
+
+        // Mobile menu toggle
+        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() { 
+            document.getElementById('mobileMenu')?.classList.toggle('hidden'); 
+        });
+        
+        // Scroll animations
+        var observer = new IntersectionObserver(function(entries) { 
+            entries.forEach(function(entry) { 
+                if (entry.isIntersecting) entry.target.classList.add('animate-visible'); 
+            }); 
+        }, { threshold: 0.1 });
+        
+        document.querySelectorAll('.animate-on-scroll').forEach(function(el) { observer.observe(el); });
+        
+        setTimeout(function() { 
+            document.querySelectorAll('.animate-on-scroll').forEach(function(el, index) { 
+                setTimeout(function() { 
+                    if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('animate-visible'); 
+                }, index * 100); 
+            }); 
+        }, 500);
+        
+        function showToast(message, type) {
+            type = type || 'success';
+            var container = document.getElementById('toastContainer');
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            var iconClass = (type === 'success') ? 'fa-check-circle' : 'fa-exclamation-circle';
+            toast.innerHTML = '<i class="fas ' + iconClass + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function() { if(toast.parentNode) toast.remove(); }, 3000);
+        }
+        
+        window.showToast = showToast;
+    </script>
+</body>
+</html>

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>যোগাযোগ - Home of Chemistry</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%); }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .navbar a { transition: all 0.3s; }
+        .navbar a:hover { color: #1e3c72; }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .toast { background: white; border-radius: 12px; padding: 12px 20px; margin-bottom: 10px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; border-left: 4px solid; }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body>
+    <nav class="navbar bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <a href="{{ url_for('index') }}" class="flex items-center gap-3 group">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-10 w-auto rounded-full transition-transform group-hover:scale-105">
+                    <span class="text-xl font-bold text-gray-800">Home of Chemistry</span>
+                </a>
+                <div class="hidden md:flex items-center gap-8">
+                    <a href="{{ url_for('index') }}" class="text-gray-600 hover:text-blue-600 font-medium">হোম</a>
+                    <a href="{{ url_for('schedule') }}" class="text-gray-600 hover:text-blue-600 font-medium">রুটিন</a>
+                    <a href="{{ url_for('result') }}" class="text-gray-600 hover:text-blue-600 font-medium">ফলাফল</a>
+                    <a href="{{ url_for('contact') }}" class="text-blue-600 font-semibold border-b-2 border-blue-600 pb-1">যোগাযোগ</a>
+                    {% if session.get('student_id') or session.get('admin_id') %}
+                    <a href="{{ url_for('dashboard') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">ড্যাশবোর্ড</a>
+                    {% else %}
+                    <a href="{{ url_for('login_page') }}" class="btn-primary text-white px-5 py-2 rounded-xl shadow-md">লগইন</a>
+                    {% endif %}
+                </div>
+                <button id="mobileMenuBtn" class="md:hidden text-gray-600"><i class="fas fa-bars text-2xl"></i></button>
+            </div>
+        </div>
+        <div id="mobileMenu" class="hidden md:hidden bg-white border-t shadow-lg">
+            <div class="px-4 py-3 space-y-2">
+                <a href="{{ url_for('index') }}" class="block py-2 text-gray-600 hover:text-blue-600">হোম</a>
+                <a href="{{ url_for('schedule') }}" class="block py-2 text-gray-600 hover:text-blue-600">রুটিন</a>
+                <a href="{{ url_for('result') }}" class="block py-2 text-gray-600 hover:text-blue-600">ফলাফল</a>
+                <a href="{{ url_for('contact') }}" class="block py-2 text-blue-600 font-semibold">যোগাযোগ</a>
+                {% if session.get('student_id') or session.get('admin_id') %}
+                <a href="{{ url_for('dashboard') }}" class="block py-2 btn-primary text-white text-center rounded-xl">ড্যাশবোর্ড</a>
+                {% else %}
+                <a href="{{ url_for('login_page') }}" class="block py-2 btn-primary text-white text-center rounded-xl">লগইন</a>
+                {% endif %}
+            </div>
+        </div>
+    </nav>
+
+    <div class="max-w-6xl mx-auto px-4 py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-white rounded-2xl shadow-sm p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">বার্তা পাঠান</h2>
+                <form id="contactForm">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <div><label class="block text-gray-700 mb-2">নাম *</label><input type="text" name="name" required class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                        <div><label class="block text-gray-700 mb-2">ইমেইল *</label><input type="email" name="email" required class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                    </div>
+                    <div class="mb-4"><label class="block text-gray-700 mb-2">ফোন নম্বর *</label><input type="tel" name="phone" required class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></div>
+                    <div class="mb-6"><label class="block text-gray-700 mb-2">বার্তা *</label><textarea name="message" rows="5" required class="w-full border border-gray-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea></div>
+                    <button type="submit" class="btn-primary text-white px-6 py-3 rounded-xl w-full"><i class="fas fa-paper-plane mr-2"></i>বার্তা পাঠান</button>
+                </form>
+            </div>
+
+            <div class="space-y-6">
+                <div class="gradient-bg rounded-2xl p-6 text-white text-center">
+                    <img src="{{ url_for('static', filename='images/sir.png') }}" alt="Sir" class="w-24 h-24 rounded-full mx-auto border-3 border-white mb-4 object-cover">
+                    <h3 class="text-xl font-bold">MD. Zahangir Alam</h3>
+                    <p>বি.এস.সি অনার্স, এম.এস.সি (রসায়ন)<br>ফার্স্ট ক্লাস প্রভাষক (রসায়ন)</p>
+                </div>
+
+                <div class="bg-white rounded-2xl shadow-sm p-6 space-y-4">
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center"><i class="fas fa-phone text-blue-600 text-xl"></i></div><div><h4 class="font-semibold">ব্যক্তিগত ফোন</h4><p class="text-gray-600">+৮৮০ ১৭৫১৬৭৮০৮৩</p></div></div>
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 bg-green-100 rounded-full flex items-center justify-center"><i class="fas fa-phone text-green-600 text-xl"></i></div><div><h4 class="font-semibold">অফিস ফোন</h4><p class="text-gray-600">+৮৮০ ১৭১২৩৪৫৬৭৮</p></div></div>
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center"><i class="fas fa-envelope text-purple-600 text-xl"></i></div><div><h4 class="font-semibold">ইমেইল</h4><p class="text-gray-600">zahangirchemistry@gmail.com</p></div></div>
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center"><i class="fab fa-facebook-f text-white text-xl"></i></div><div><h4 class="font-semibold">ফেসবুক</h4><a href="https://web.facebook.com/zahangiralam8083" target="_blank" class="text-blue-600">facebook.com/zahangiralam8083</a></div></div>
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center"><i class="fab fa-youtube text-white text-xl"></i></div><div><h4 class="font-semibold">ইউটিউব</h4><a href="https://youtube.com/@zahangirschemistry?si=TkyRbBLr0H3Fwlmm" target="_blank" class="text-red-600">Zahangir's Chemistry</a></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <footer class="gradient-bg text-white py-12 mt-8"><div class="max-w-7xl mx-auto px-4 text-center"><p>&copy; 2025 Home of Chemistry. সকল অধিকার সংরক্ষিত</p></div></footer>
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // ==================== SECURITY FEATURES ====================
+        document.addEventListener('contextmenu', function(e) { e.preventDefault(); return false; });
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'F12') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'J') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 'u') { e.preventDefault(); return false; }
+            if (e.ctrlKey && e.key === 's') { e.preventDefault(); return false; }
+        });
+        (function() {
+            var devtools = { open: false };
+            var threshold = 160;
+            function checkDevTools() {
+                var widthDiff = window.outerWidth - window.innerWidth;
+                var heightDiff = window.outerHeight - window.innerHeight;
+                if (widthDiff > threshold || heightDiff > threshold) {
+                    if (!devtools.open) {
+                        devtools.open = true;
+                        document.body.innerHTML = '<div style="text-align: center; padding: 50px;"><h1>🚫 অনুপ্রবেশ সনাক্ত করা হয়েছে!</h1><p>ডেভেলপার টুলস ব্যবহার করা নিষিদ্ধ।</p></div>';
+                        setTimeout(function() { window.location.href = '/'; }, 2000);
+                    }
+                } else { devtools.open = false; }
+            }
+            setInterval(checkDevTools, 1000);
+        })();
+
+        document.getElementById('mobileMenuBtn')?.addEventListener('click', function() { 
+            document.getElementById('mobileMenu')?.classList.toggle('hidden'); 
+        });
+        
+        function showToast(message, type) {
+            type = type || 'success';
+            var container = document.getElementById('toastContainer');
+            var toast = document.createElement('div');
+            toast.className = 'toast ' + type;
+            var iconClass = (type === 'success') ? 'fa-check-circle' : 'fa-exclamation-circle';
+            toast.innerHTML = '<i class="fas ' + iconClass + '"></i><span>' + message + '</span>';
+            container.appendChild(toast);
+            setTimeout(function() { if(toast.parentNode) toast.remove(); }, 3000);
+        }
+
+        document.getElementById('contactForm')?.addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var formData = {
+                name: e.target.name.value,
+                email: e.target.email.value,
+                phone: e.target.phone.value,
+                message: e.target.message.value
+            };
+            var submitBtn = e.target.querySelector('button[type="submit"]');
+            var originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>পাঠানো হচ্ছে...';
+            submitBtn.disabled = true;
+            
+            try {
+                var response = await fetch('/api/contact', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(formData)
+                });
+                var result = await response.json();
+                if (result.success) {
+                    showToast(result.message, 'success');
+                    e.target.reset();
+                } else {
+                    showToast(result.message, 'error');
+                }
+            } catch(error) {
+                showToast('নেটওয়ার্ক সমস্যা। আবার চেষ্টা করুন।', 'error');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+        
+        window.showToast = showToast;
+    </script>
+</body>
+</html>

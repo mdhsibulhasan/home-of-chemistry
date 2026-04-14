@@ -1,0 +1,32 @@
+home-of-chemistry/
+├── app.py
+├── data/
+│   ├── exam_system.db
+│   └── images/
+│       ├── profiles/
+│       └── uploads/
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── images/
+├── templates/
+│   ├── base.html
+│   ├── base_public.html
+│   ├── index.html
+│   ├── login.html
+│   ├── dashboard.html
+│   ├── schedule.html
+│   ├── result.html
+│   ├── contact.html
+│   ├── students.html
+│   ├── exams.html
+│   ├── student_exams.html
+│   ├── take_exam.html
+│   ├── exam_results.html
+│   ├── fees.html
+│   ├── analytics.html
+│   ├── leaderboard.html
+│   ├── profile.html
+│   ├── messages.html
+│   ├── manage_schedule.html
+│   └── invoice.html

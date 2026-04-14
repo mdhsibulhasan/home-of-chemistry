@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>{% block title %}Home of Chemistry{% endblock %}</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#1e3c72',
+                        'primary-dark': '#0f2b4f',
+                        'primary-light': '#2a5298',
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background: linear-gradient(135deg, #f5f7fa 0%, #e8ecf1 100%); }
+        .gradient-bg { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); }
+        .btn-primary { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%); transition: all 0.3s; border-radius: 12px; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(30,60,114,0.3); }
+        .card-hover { transition: all 0.3s; cursor: pointer; }
+        .card-hover:hover { transform: translateY(-4px); box-shadow: 0 10px 25px -5px rgba(0,0,0,0.1); }
+        
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100%;
+            width: 280px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            overflow-y: auto;
+        }
+        .sidebar-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 20px;
+            margin: 5px 15px;
+            border-radius: 12px;
+            color: rgba(255,255,255,0.8);
+            transition: all 0.3s;
+            text-decoration: none;
+        }
+        .sidebar-item:hover, .sidebar-item.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+            transform: translateX(5px);
+        }
+        .sidebar-item i { width: 24px; margin-right: 12px; font-size: 18px; }
+        .sidebar-divider { height: 1px; background: rgba(255,255,255,0.1); margin: 10px 20px; }
+        .sidebar-section-title { padding: 10px 20px; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.4); }
+        
+        .main-content { margin-left: 280px; padding: 20px; min-height: 100vh; }
+        .top-bar {
+            background: white;
+            border-radius: 16px;
+            padding: 15px 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .profile-dropdown { position: relative; cursor: pointer; }
+        .profile-dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            min-width: 200px;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            z-index: 100;
+            margin-top: 10px;
+        }
+        .profile-dropdown-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+        .profile-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: #374151;
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+        .profile-dropdown-item:hover { background: #f3f4f6; }
+        .profile-dropdown-item i { width: 20px; color: #6b7280; }
+        
+        .mobile-toggle {
+            display: none;
+            position: fixed;
+            top: 15px;
+            left: 15px;
+            z-index: 1001;
+            background: #1e3c72;
+            color: white;
+            border: none;
+            width: 45px;
+            height: 45px;
+            border-radius: 12px;
+            cursor: pointer;
+            align-items: center;
+            justify-content: center;
+        }
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .sidebar.open { transform: translateX(0); }
+            .main-content { margin-left: 0; }
+            .mobile-toggle { display: flex; }
+            .sidebar-overlay.active { display: block; }
+        }
+        
+        .toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 9999;
+        }
+        .toast {
+            background: white;
+            border-radius: 12px;
+            padding: 12px 20px;
+            margin-bottom: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            animation: slideIn 0.3s ease-out;
+            border-left: 4px solid;
+        }
+        .toast.success { border-left-color: #10b981; }
+        .toast.error { border-left-color: #ef4444; }
+        .toast.warning { border-left-color: #f59e0b; }
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+            backdrop-filter: blur(4px);
+        }
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f4f6;
+            border-top: 4px solid #1e3c72;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        .fade-in { animation: fadeIn 0.5s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+    
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.png') }}" type="image/x-icon">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+    <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+    <!-- Sidebar -->
+    <div class="sidebar" id="sidebar">
+        <div class="p-6 border-b border-white/20">
+            <a href="{{ url_for('index') }}" class="flex items-center gap-3">
+                <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Logo" class="h-10 w-auto rounded-full">
+                <div class="text-white font-bold text-lg">Home of<br>Chemistry</div>
+            </a>
+        </div>
+        
+        <nav class="mt-4">
+            {% if session.get('admin_id') %}
+                <div class="sidebar-section-title">প্রধান মেনু</div>
+                <a href="{{ url_for('dashboard') }}" class="sidebar-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
+                </a>
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-section-title">ব্যবস্থাপনা</div>
+                <a href="{{ url_for('students_page') }}" class="sidebar-item {% if request.endpoint == 'students_page' %}active{% endif %}">
+                    <i class="fas fa-users"></i> <span>ছাত্র ব্যবস্থাপনা</span>
+                </a>
+                <a href="{{ url_for('exams_page') }}" class="sidebar-item {% if request.endpoint == 'exams_page' %}active{% endif %}">
+                    <i class="fas fa-pen-alt"></i> <span>পরীক্ষা ব্যবস্থাপনা</span>
+                </a>
+                <a href="{{ url_for('fees_page') }}" class="sidebar-item {% if request.endpoint == 'fees_page' %}active{% endif %}">
+                    <i class="fas fa-money-bill-wave"></i> <span>ফি ব্যবস্থাপনা</span>
+                </a>
+                <a href="{{ url_for('manage_schedule_page') }}" class="sidebar-item {% if request.endpoint == 'manage_schedule_page' %}active{% endif %}">
+                    <i class="fas fa-calendar-alt"></i> <span>ক্লাস রুটিন</span>
+                </a>
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-section-title">রিপোর্ট</div>
+                <a href="{{ url_for('leaderboard_page') }}" class="sidebar-item {% if request.endpoint == 'leaderboard_page' %}active{% endif %}">
+                    <i class="fas fa-trophy"></i> <span>লিডারবোর্ড</span>
+                </a>
+                <div class="sidebar-divider"></div>
+                <div class="sidebar-section-title">যোগাযোগ</div>
+                <a href="{{ url_for('messages_page') }}" class="sidebar-item {% if request.endpoint == 'messages_page' %}active{% endif %}">
+                    <i class="fas fa-envelope"></i> <span>বার্তা</span>
+                </a>
+            {% elif session.get('student_id') %}
+                <div class="sidebar-section-title">প্রধান মেনু</div>
+                <a href="{{ url_for('dashboard') }}" class="sidebar-item {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <i class="fas fa-tachometer-alt"></i> <span>ড্যাশবোর্ড</span>
+                </a>
+                <a href="{{ url_for('student_exams_page') }}" class="sidebar-item {% if request.endpoint == 'student_exams_page' %}active{% endif %}">
+                    <i class="fas fa-pen-alt"></i> <span>পরীক্ষা</span>
+                </a>
+                <a href="{{ url_for('fees_page') }}" class="sidebar-item {% if request.endpoint == 'fees_page' %}active{% endif %}">
+                    <i class="fas fa-money-bill-wave"></i> <span>আমার ফি</span>
+                </a>
+                <a href="{{ url_for('leaderboard_page') }}" class="sidebar-item {% if request.endpoint == 'leaderboard_page' %}active{% endif %}">
+                    <i class="fas fa-trophy"></i> <span>লিডারবোর্ড</span>
+                </a>
+                <a href="{{ url_for('profile_page') }}" class="sidebar-item {% if request.endpoint == 'profile_page' %}active{% endif %}">
+                    <i class="fas fa-user"></i> <span>প্রোফাইল</span>
+                </a>
+            {% endif %}
+            
+            <div class="sidebar-divider"></div>
+            <a href="#" onclick="logout()" class="sidebar-item">
+                <i class="fas fa-sign-out-alt"></i> <span>লগআউট</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+        <div class="top-bar">
+            <div>
+                <h1 class="text-xl font-bold text-gray-800">{% block page_title %}ড্যাশবোর্ড{% endblock %}</h1>
+                <p class="text-gray-500 text-sm">
+                    {% if session.get('student_name') %}
+                    স্বাগতম, {{ session.get('student_name') }}
+                    {% elif session.get('admin_name') %}
+                    স্বাগতম, {{ session.get('admin_name') }}
+                    {% else %}
+                    স্বাগতম, অ্যাডমিন
+                    {% endif %}
+                </p>
+            </div>
+            <div class="flex items-center gap-4">
+                {% if session.get('admin_id') %}
+                <button onclick="showBroadcastModal()" class="bg-purple-600 text-white px-4 py-2 rounded-xl text-sm hover:bg-purple-700 transition shadow-sm">
+                    <i class="fas fa-bullhorn mr-2"></i>ব্রডকাস্ট
+                </button>
+                {% endif %}
+                
+                <div class="relative cursor-pointer" onclick="toggleNotifications()">
+                    <div class="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center hover:bg-gray-200 transition">
+                        <i class="fas fa-bell text-gray-500"></i>
+                    </div>
+                    <span id="notificationBadge" class="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full px-1.5 py-0.5 hidden">0</span>
+                </div>
+                
+                <div class="profile-dropdown">
+                    <div class="w-10 h-10 gradient-bg rounded-full flex items-center justify-center text-white font-bold shadow-sm cursor-pointer overflow-hidden" onclick="toggleProfileDropdown()" id="profileAvatar">
+                        {% if session.get('student_name') %}
+                        {{ session.get('student_name')[0]|upper }}
+                        {% elif session.get('admin_name') %}
+                        {{ session.get('admin_name')[0]|upper }}
+                        {% else %}
+                        A
+                        {% endif %}
+                    </div>
+                    <div id="profileDropdownMenu" class="profile-dropdown-menu">
+                        <a href="{{ url_for('profile_page') }}" class="profile-dropdown-item">
+                            <i class="fas fa-user"></i> <span>প্রোফাইল</span>
+                        </a>
+                        <div class="border-t my-1"></div>
+                        <a href="#" onclick="logout()" class="profile-dropdown-item">
+                            <i class="fas fa-sign-out-alt"></i> <span>লগআউট</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="fade-in">
+            {% block content %}{% endblock %}
+        </div>
+    </div>
+
+    <!-- Notifications Panel -->
+    <div id="notificationsPanel" class="fixed right-4 top-20 w-80 bg-white rounded-2xl shadow-2xl z-50 hidden max-h-96 overflow-y-auto">
+        <div class="sticky top-0 bg-white p-4 border-b flex justify-between items-center rounded-t-2xl">
+            <h3 class="font-semibold text-gray-800">নোটিফিকেশন</h3>
+            <button onclick="toggleNotifications()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times"></i></button>
+        </div>
+        <div id="notificationsList" class="divide-y divide-gray-100">
+            <div class="p-6 text-center text-gray-500">কোনো নোটিফিকেশন নেই</div>
+        </div>
+    </div>
+
+    <!-- Broadcast Modal -->
+    <div id="broadcastModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold text-gray-800">ব্রডকাস্ট পাঠান</h3>
+                <button onclick="closeBroadcastModal()" class="text-gray-400 hover:text-gray-600"><i class="fas fa-times text-xl"></i></button>
+            </div>
+            <form id="broadcastForm">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">টার্গেট</label>
+                    <select id="broadcastTarget" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                        <option value="all">সব ছাত্র</option>
+                        <option value="class_8">৮ম শ্রেণি</option>
+                        <option value="class_9">৯ম শ্রেণি</option>
+                        <option value="class_10">১০ম শ্রেণি</option>
+                        <option value="class_11">১১শ শ্রেণি</option>
+                        <option value="class_12">১২শ শ্রেণি</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">বার্তা</label>
+                    <textarea id="broadcastMessage" rows="4" class="w-full border border-gray-200 rounded-xl px-4 py-3" placeholder="আপনার বার্তা লিখুন..."></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">অ্যাটাচমেন্ট (ঐচ্ছিক)</label>
+                    <input type="file" id="broadcastFile" class="w-full border border-gray-200 rounded-xl px-4 py-3">
+                    <p class="text-xs text-gray-500 mt-1">PDF, ছবি, ডকুমেন্ট (সর্বোচ্চ 10MB)</p>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeBroadcastModal()" class="px-4 py-2 border border-gray-200 rounded-xl hover:bg-gray-50">বাতিল</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700">পাঠান</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script>
+        // ==================== SECURITY FEATURES ====================
+        // Disable Right Click
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+            return false;
+        });
+        
+        // Disable Keyboard Shortcuts for View Source
+        document.addEventListener('keydown', function(e) {
+            // Disable F12
+            if (e.key === 'F12') {
+                e.preventDefault();
+                return false;
+            }
+            // Disable Ctrl+Shift+I (DevTools)
+            if (e.ctrlKey && e.shiftKey && e.key === 'I') {
+                e.preventDefault();
+                return false;
+            }
+            // Disable Ctrl+Shift+J (Console)
+            if (e.ctrlKey && e.shiftKey && e.key === 'J') {
+                e.preventDefault();
+                return false;
+            }
+            // Disable Ctrl+Shift+C (Inspector)
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') {
+                e.preventDefault();
+                return false;
+            }
+            // Disable Ctrl+U (View Source)
+            if (e.ctrlKey && e.key === 'u') {
+                e.preventDefault();
+                return false;
+            }
+            // Disable Ctrl+S (Save)
+            if (e.ctrlKey && e.key === 's') {
+                e.preventDefault();
+                return false;
+            }
+        });
+        
+        // Detect DevTools opening
+        (function() {
+            const devtools = { open: false };
+            const threshold = 160;
+            
+            function checkDevTools() {
+                const widthDiff = window.outerWidth - window.innerWidth;
+                const heightDiff = window.outerHeight - window.innerHeight;
+                if (widthDiff > threshold || heightDiff > threshold) {
+                    if (!devtools.open) {
+                        devtools.open = true;
+                        document.body.innerHTML = '<div style="text-align: center; padding: 50px;"><h1>🚫 অনুপ্রবেশ সনাক্ত করা হয়েছে!</h1><p>ডেভেলপার টুলস ব্যবহার করা নিষিদ্ধ।</p></div>';
+                        setTimeout(() => { window.location.href = '/'; }, 2000);
+                    }
+                } else {
+                    devtools.open = false;
+                }
+            }
+            
+            setInterval(checkDevTools, 1000);
+        })();
+
+        // Mobile sidebar toggle
+        const mobileToggle = document.getElementById('mobileToggle');
+        const sidebar = document.getElementById('sidebar');
+        const sidebarOverlay = document.getElementById('sidebarOverlay');
+        
+        if (mobileToggle) {
+            mobileToggle.addEventListener('click', () => {
+                sidebar?.classList.toggle('open');
+                sidebarOverlay?.classList.toggle('active');
+            });
+        }
+        if (sidebarOverlay) {
+            sidebarOverlay.addEventListener('click', () => {
+                sidebar?.classList.remove('open');
+                sidebarOverlay.classList.remove('active');
+            });
+        }
+
+        function toggleProfileDropdown() {
+            const menu = document.getElementById('profileDropdownMenu');
+            if (menu) menu.classList.toggle('show');
+        }
+        
+        document.addEventListener('click', function(e) {
+            const dropdown = document.querySelector('.profile-dropdown');
+            const menu = document.getElementById('profileDropdownMenu');
+            if (dropdown && menu && !dropdown.contains(e.target)) {
+                menu.classList.remove('show');
+            }
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fas ${type === 'success' ? 'fa-check-circle' : type === 'error' ? 'fa-exclamation-circle' : 'fa-info-circle'}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function showLoading(message = 'লোড হচ্ছে...') {
+            let overlay = document.getElementById('loadingOverlay');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'loadingOverlay';
+                overlay.className = 'loading-overlay';
+                overlay.innerHTML = '<div class="text-center"><div class="loading-spinner mx-auto"></div><p class="text-white mt-3" id="loadingMessage"></p></div>';
+                document.body.appendChild(overlay);
+            }
+            document.getElementById('loadingMessage').textContent = message;
+            overlay.style.display = 'flex';
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        async function logout() {
+            try {
+                await fetch('/api/logout', { method: 'POST' });
+                window.location.href = '/';
+            } catch(e) {
+                window.location.href = '/';
+            }
+        }
+
+        let notifications = [];
+        
+        async function loadNotifications() {
+            try {
+                const response = await fetch('/api/notifications');
+                notifications = await response.json();
+                const unreadCount = notifications.filter(n => !n.is_read).length;
+                const badge = document.getElementById('notificationBadge');
+                if (badge) {
+                    if (unreadCount > 0) {
+                        badge.textContent = unreadCount > 9 ? '9+' : unreadCount;
+                        badge.classList.remove('hidden');
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                }
+            } catch(e) { console.error(e); }
+        }
+
+        function toggleNotifications() {
+            const panel = document.getElementById('notificationsPanel');
+            if (panel) {
+                if (panel.classList.contains('hidden')) {
+                    panel.classList.remove('hidden');
+                    const container = document.getElementById('notificationsList');
+                    if (notifications.length === 0) {
+                        container.innerHTML = '<div class="p-6 text-center text-gray-500">কোনো নোটিফিকেশন নেই</div>';
+                    } else {
+                        container.innerHTML = notifications.map(n => `
+                            <div class="p-4 border-b border-gray-100 hover:bg-gray-50">
+                                <p class="text-sm text-gray-700">${escapeHtml(n.message)}</p>
+                                ${n.file_url ? `<a href="/api/notifications/download/${n.file_url.split('/').pop()}" class="inline-block mt-2 text-blue-600 text-sm hover:underline"><i class="fas fa-download mr-1"></i> অ্যাটাচমেন্ট ডাউনলোড</a>` : ''}
+                                <p class="text-xs text-gray-400 mt-1">${new Date(n.created_at).toLocaleString()}</p>
+                            </div>
+                        `).join('');
+                    }
+                    fetch('/api/notifications/mark-read', { method: 'POST' });
+                    document.getElementById('notificationBadge')?.classList.add('hidden');
+                } else {
+                    panel.classList.add('hidden');
+                }
+            }
+        }
+
+        function showBroadcastModal() {
+            document.getElementById('broadcastModal')?.classList.remove('hidden');
+            document.getElementById('broadcastModal')?.classList.add('flex');
+        }
+        
+        function closeBroadcastModal() {
+            document.getElementById('broadcastModal')?.classList.add('hidden');
+            document.getElementById('broadcastModal')?.classList.remove('flex');
+            document.getElementById('broadcastForm')?.reset();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        document.getElementById('broadcastForm')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const target = document.getElementById('broadcastTarget').value;
+            const message = document.getElementById('broadcastMessage').value;
+            const file = document.getElementById('broadcastFile').files[0];
+            
+            if (!message.trim()) {
+                showToast('বার্তা লিখুন', 'warning');
+                return;
+            }
+            
+            showLoading('বার্তা পাঠানো হচ্ছে...');
+            
+            let fileUrl = null;
+            let fileName = null;
+            
+            if (file) {
+                const formData = new FormData();
+                formData.append('file', file);
+                const uploadResponse = await fetch('/api/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                const uploadResult = await uploadResponse.json();
+                if (uploadResult.success) {
+                    fileUrl = uploadResult.url;
+                    fileName = uploadResult.filename;
+                }
+            }
+            
+            const response = await fetch('/api/broadcast', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ target, message, file_url: fileUrl, file_name: fileName })
+            });
+            const result = await response.json();
+            hideLoading();
+            
+            if (result.success) {
+                showToast(`${result.count} জন ছাত্রকে বার্তা পাঠানো হয়েছে`, 'success');
+                closeBroadcastModal();
+                loadNotifications();
+            } else {
+                showToast('বার্তা পাঠাতে ব্যর্থ হয়েছে', 'error');
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            const panel = document.getElementById('notificationsPanel');
+            const bell = document.querySelector('.fa-bell')?.parentElement?.parentElement;
+            if (panel && !panel.contains(e.target) && !bell?.contains(e.target) && !panel.classList.contains('hidden')) {
+                panel.classList.add('hidden');
+            }
+        });
+
+        async function loadProfileImage() {
+            try {
+                const response = await fetch('/api/profile');
+                const data = await response.json();
+                if (data.profile_image) {
+                    const avatar = document.getElementById('profileAvatar');
+                    if (avatar) {
+                        avatar.innerHTML = `<img src="${data.profile_image}" class="w-full h-full object-cover rounded-full">`;
+                    }
+                }
+            } catch(e) {}
+        }
+
+        loadNotifications();
+        loadProfileImage();
+        setInterval(loadNotifications, 30000);
+
+        window.showToast = showToast;
+        window.showLoading = showLoading;
+        window.hideLoading = hideLoading;
+        window.logout = logout;
+        window.toggleNotifications = toggleNotifications;
+        window.toggleProfileDropdown = toggleProfileDropdown;
+        window.showBroadcastModal = showBroadcastModal;
+        window.closeBroadcastModal = closeBroadcastModal;
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

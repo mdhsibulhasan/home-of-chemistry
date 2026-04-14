@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}লিডারবোর্ড - Home of Chemistry{% endblock %}
+{% block page_title %}লিডারবোর্ড 🏆{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="bg-white rounded-xl shadow p-4 md:p-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div><label class="block text-sm font-medium mb-2">শ্রেণি নির্বাচন</label><select id="classFilter" class="w-full border rounded-lg px-3 py-2" onchange="loadLeaderboard()"><option value="">সব শ্রেণি</option><option value="7">৭ম শ্রেণি</option><option value="8">৮ম শ্রেণি</option><option value="9">৯ম শ্রেণি</option><option value="10">১০ম শ্রেণি</option><option value="11">১১শ শ্রেণি</option><option value="12">১২শ শ্রেণি</option></select></div>
+            <div><label class="block text-sm font-medium mb-2">পরীক্ষা নির্বাচন</label><select id="examFilter" class="w-full border rounded-lg px-3 py-2" onchange="loadLeaderboard()"><option value="">সব পরীক্ষা</option></select></div>
+            <div><label class="block text-sm font-medium mb-2">সময়কাল</label><select id="periodFilter" class="w-full border rounded-lg px-3 py-2" onchange="loadLeaderboard()"><option value="overall">সর্বকাল</option><option value="weekly">এই সপ্তাহ</option><option value="monthly">এই মাস</option></select></div>
+        </div>
+    </div>
+    
+    <div class="bg-white rounded-xl shadow overflow-hidden">
+        <div class="px-6 py-4 border-b bg-gradient-to-r from-yellow-500 to-orange-500 text-white text-center"><h3 class="text-lg font-semibold"><i class="fas fa-trophy mr-2"></i>শীর্ষ ছাত্র তালিকা</h3><p class="text-sm opacity-90 mt-1" id="leaderboardSubtitle">সেরা পারফর্মার</p></div>
+        <div id="leaderboardContent" class="divide-y"><div class="p-8 text-center"><i class="fas fa-spinner fa-spin text-4xl text-blue-600"></i><p class="mt-2">লোড হচ্ছে...</p></div></div>
+    </div>
+</div>
+
+<script>
+    let examsList = [];
+    
+    async function loadExamsForFilter() {
+        const response = await fetch('/api/exams');
+        examsList = await response.json();
+        document.getElementById('examFilter').innerHTML = '<option value="">সব পরীক্ষা</option>' + examsList.map(e => `<option value="${e.exam_id}">${e.title}</option>`).join('');
+    }
+    
+    async function loadLeaderboard() {
+        const classFilter = document.getElementById('classFilter').value;
+        const examFilter = document.getElementById('examFilter').value;
+        const periodFilter = document.getElementById('periodFilter').value;
+        const container = document.getElementById('leaderboardContent');
+        container.innerHTML = '<div class="p-8 text-center"><i class="fas fa-spinner fa-spin text-4xl text-blue-600"></i><p class="mt-2">লোড হচ্ছে...</p></div>';
+        
+        let url = `/api/leaderboard?type=${periodFilter === 'overall' ? 'global' : periodFilter}&limit=50`;
+        if (examFilter) url += `&exam=${examFilter}`;
+        const response = await fetch(url);
+        let data = await response.json();
+        if (classFilter) data = data.filter(s => s.class && String(s.class) === String(classFilter));
+        
+        if (!data || data.length === 0) { container.innerHTML = '<div class="p-8 text-center text-gray-500">কোনো তথ্য নেই</div>'; return; }
+        
+        document.getElementById('leaderboardSubtitle').textContent = `${classFilter ? `${classFilter}ম শ্রেণি` : 'সব শ্রেণি'} - ${examFilter ? examsList.find(e => e.exam_id === examFilter)?.title : 'সব পরীক্ষা'}`;
+        
+        let html = `<div class="overflow-x-auto"><table class="w-full"><thead class="bg-gray-50"><tr><th class="px-6 py-3 text-center">র্যাঙ্ক</th><th class="px-6 py-3 text-left">নাম</th><th class="px-6 py-3 text-center">শ্রেণি</th><th class="px-6 py-3 text-center">স্কোর/এক্সপি</th><th class="px-6 py-3 text-center">পারফরম্যান্স</th></tr></thead><tbody class="divide-y">`;
+        
+        data.forEach((s, idx) => {
+            let medalHtml = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx+1}`;
+            let rowClass = idx === 0 ? 'bg-yellow-50' : idx === 1 ? 'bg-gray-50' : idx === 2 ? 'bg-orange-50' : '';
+            const scoreValue = s.xp || s.score || s.percentage || 0;
+            let scoreDisplay = examFilter && s.percentage ? `${s.percentage.toFixed(1)}%` : s.xp ? `${scoreValue} XP` : `${scoreValue} pts`;
+            const maxScore = Math.max(...data.map(t => t.xp || t.score || t.percentage || 0), 1);
+            const barWidth = (scoreValue / maxScore) * 100;
+            html += `<tr class="${rowClass} hover:bg-gray-50"><td class="px-6 py-4 text-center text-xl">${medalHtml}</td><td class="px-6 py-4 font-semibold">${s.name}</td><td class="px-6 py-4 text-center"><span class="px-2 py-1 bg-blue-100 rounded-full text-xs">${s.class}ম</span></td><td class="px-6 py-4 text-center font-bold text-blue-600">${scoreDisplay}</td><td class="px-6 py-4"><div class="w-full bg-gray-200 rounded-full h-2"><div class="h-2 rounded-full ${idx === 0 ? 'bg-yellow-500' : 'bg-blue-500'}" style="width: ${Math.min(barWidth, 100)}%"></div></div></td></tr>`;
+        });
+        html += `</tbody></table></div><div class="p-4 bg-gray-50 text-center text-sm text-gray-500">শীর্ষ ${data.length} ছাত্র দেখানো হয়েছে</div>`;
+        container.innerHTML = html;
+    }
+    
+    loadExamsForFilter();
+    loadLeaderboard();
+</script>
+{% endblock %}
